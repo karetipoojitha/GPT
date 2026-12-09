@@ -95,10 +95,16 @@ function App({ user, onLogout }) {
     if (id === readHash()) setActiveId(null)
   }
 
-  // Keep the newest message in view.
+  // Keep the newest message in view. While a reply streams in, only follow it if
+  // the user is already at the bottom: if they scrolled up to read, leave them there.
   const endRef = useRef(null)
+  const threadRef = useRef(null)
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    const streaming = Boolean(chat.showPending?.reply)
+    const el = threadRef.current
+    if (streaming && el && el.scrollHeight - el.scrollTop - el.clientHeight > 150) return
+    // 'auto' jumps instantly: smooth scrolling can't keep up with text arriving every frame.
+    endRef.current?.scrollIntoView({ behavior: streaming ? 'auto' : 'smooth', block: 'end' })
   }, [chat.messages, chat.showPending])
 
   const isEmpty = !chatId && !chat.showPending && !chat.error
@@ -155,7 +161,7 @@ function App({ user, onLogout }) {
           <p className="banner warn">The LLM isn't configured. Add your keys to backend/.env.</p>
         )}
 
-        <div className="thread">
+        <div className="thread" ref={threadRef}>
           {isEmpty ? (
             <EmptyState onPick={chat.send} disabled={busy} />
           ) : (
@@ -166,8 +172,16 @@ function App({ user, onLogout }) {
               ))}
               {chat.showPending && (
                 <>
-                  <Message message={{ role: 'user', content: chat.showPending.text }} pending />
-                  <TypingIndicator />
+                  {/* The mood arrives first, before the reply: show its badge straight away. */}
+                  <Message
+                    message={{ role: 'user', content: chat.showPending.text, ...chat.showPending.mood }}
+                    pending={!chat.showPending.mood}
+                  />
+                  {chat.showPending.reply ? (
+                    <Message message={{ role: 'assistant', content: chat.showPending.reply }} streaming />
+                  ) : (
+                    <TypingIndicator />
+                  )}
                 </>
               )}
               {chat.error && (

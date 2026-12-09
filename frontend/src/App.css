@@ -318,6 +318,22 @@
   }
 }
 
+/* A reply that is still streaming in: a cursor after the last text written so far. */
+.msg.streaming .markdown > :last-child::after {
+  content: '▍';
+  margin-left: 1px;
+  color: var(--muted);
+  animation: blink 1s steps(2, start) infinite;
+}
+@keyframes blink {
+  to { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg.streaming .markdown > :last-child::after {
+    animation: none;
+  }
+}
+
 /* ---------- Mood badges ---------- */
 .mood {
   --c: var(--neutral);

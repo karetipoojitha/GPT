@@ -46,6 +46,8 @@ keeping conversation history, visualising sentiment trends, and monitoring LLM q
 - ChatGPT-style interface: multiple chats grouped by date, rename, delete, a link per chat (`#<id>`).
 - Each message gets a mood badge (sentiment + emotion with confidence; "Show analysis" for the details)
   and a live mood preview while you type. A "mood journey" in the header shows how the mood changed.
+- Replies **stream in word by word** as the AI writes them, like ChatGPT. The mood badge appears
+  first, as soon as the message is analysed.
 - Replies adapt their tone to the mood (e.g. step by step for *Frustrated*, gentle for *Sad*) and use
   the chat's last 10 messages as memory.
 - Replies explain in plain words. Code is only given when you ask for it ("write a code for...",
@@ -314,6 +316,7 @@ cookie except `health`, `auth/status`, `auth/setup` and `auth/login`. 🔒 = adm
 | PATCH | `/api/sessions/{id}` | Rename: `{"title": "..."}` |
 | DELETE | `/api/sessions/{id}` | Delete a chat and its messages (the call log is kept) |
 | POST | `/api/sessions/{id}/messages` | `{"message": "..."}` → mood analysis + mood-aware reply, both saved |
+| POST | `/api/sessions/{id}/messages/stream` | Same body and result, streamed as Server-Sent Events: `mood`, then many `token` (`{"text"}`), then `done` (same data as above) or `error` (`{"detail", "status"}`). The chat UI uses this one |
 | PUT | `/api/messages/{id}/feedback` | `{"rating": 1 \| -1, "comment": "..."}` 👍/👎 on a reply |
 | DELETE | `/api/messages/{id}/feedback` | Remove the 👍/👎 |
 | GET | `/api/dashboard?days=30&session_id=&tz_offset=-330` | Mood dashboard numbers. `days=0` = all time; `tz_offset` = the browser's `getTimezoneOffset()` |
@@ -421,6 +424,9 @@ last few messages of the chat before each reply:
 
 ## Known limitations
 
+- **Closing the page mid-reply.** If the page is closed or reloaded while a reply is still
+  streaming, the backend stops writing it and nothing from that exchange is saved, so send the
+  message again. Switching to another chat is fine: the reply finishes and is saved in its own chat.
 - **No email.** There's no self sign-up or "forgot password" email: the admin creates accounts
   and resets passwords. The login lockout is kept in memory, so it resets when the backend restarts.
 - **HTTPS.** Locally the app runs on plain HTTP. Before putting it on a network, serve it over

@@ -181,7 +181,8 @@ function ReplyMeta({ message, replyTo }) {
   )
 }
 
-export default function Message({ message, pending = false, replyTo = null }) {
+// streaming: the reply is still being written, so it has no buttons yet (nothing is saved).
+export default function Message({ message, pending = false, streaming = false, replyTo = null }) {
   if (message.role === 'user') {
     return (
       <div className={`msg user${pending ? ' pending' : ''}`}>
@@ -191,9 +192,9 @@ export default function Message({ message, pending = false, replyTo = null }) {
     )
   }
   return (
-    <div className="msg assistant">
+    <div className={`msg assistant${streaming ? ' streaming' : ''}`}>
       <div className="avatar" aria-hidden="true">M</div>
-      <div className="assistant-body">
+      <div className="assistant-body" aria-busy={streaming || undefined}>
         <div className="markdown">
           {/* react-markdown builds React elements, never raw HTML, so replies can't inject scripts. */}
           <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
@@ -201,11 +202,13 @@ export default function Message({ message, pending = false, replyTo = null }) {
           </ReactMarkdown>
         </div>
         {message.support_type === 'crisis' && <SupportCard />}
-        <div className="msg-actions">
-          <CopyButton text={message.content} />
-          <Feedback message={message} />
-          <ReplyMeta message={message} replyTo={replyTo} />
-        </div>
+        {!streaming && (
+          <div className="msg-actions">
+            <CopyButton text={message.content} />
+            <Feedback message={message} />
+            <ReplyMeta message={message} replyTo={replyTo} />
+          </div>
+        )}
       </div>
     </div>
   )

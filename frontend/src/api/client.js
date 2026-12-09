@@ -29,19 +29,91 @@ async function request(path, options = {}) {
     // The login expired or was ended elsewhere: tell the app to show the login screen.
     window.dispatchEvent(new Event(LOGGED_OUT_EVENT))
   }
-  if (!response.ok) {
-    let message = `Request failed (${response.status})`
-    try {
-      message = readDetail((await response.json())?.detail) ?? message
-    } catch {
-      /* response had no JSON body */
-    }
-    const error = new Error(message)
-    error.status = response.status // lets callers react to 404 etc.
-    throw error
-  }
+  if (!response.ok) await throwResponseError(response)
   // 204 No Content (e.g. delete) has no body to parse.
   return response.status === 204 ? null : response.json()
+}
+
+function httpError(message, status) {
+  const error = new Error(message)
+  error.status = status // lets callers react to 404 etc.
+  return error
+}
+
+async function throwResponseError(response) {
+  let message = `Request failed (${response.status})`
+  try {
+    message = readDetail((await response.json())?.detail) ?? message
+  } catch {
+    /* response had no JSON body */
+  }
+  throw httpError(message, response.status)
+}
+
+/**
+ * Send a message and read the reply as it streams in (Server-Sent Events).
+ *
+ * The browser's EventSource only supports GET, so this uses fetch and reads the
+ * body piece by piece with a stream reader. The backend sends blocks like
+ *
+ *     event: token
+ *     data: {"text": "Hel"}
+ *     (blank line)
+ *
+ * onMood(analysis) is called once, onToken(text) for every piece of the reply.
+ * Resolves with the `done` data ({ session, user_message, assistant_message }).
+ */
+async function streamMessage(id, message, { onMood, onToken } = {}) {
+  const path = `/sessions/${seg(id)}/messages/stream`
+  let response
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message }),
+    })
+  } catch {
+    throw new Error('Cannot reach the backend. Is it running on port 8000?')
+  }
+  if (response.status === 401) window.dispatchEvent(new Event(LOGGED_OUT_EVENT))
+  // Errors found before streaming starts (wrong chat, bad input...) are normal HTTP errors.
+  if (!response.ok) await throwResponseError(response)
+
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  for (;;) {
+    let chunk
+    try {
+      chunk = await reader.read()
+    } catch {
+      throw new Error('The connection was lost while the reply was being written. Please try again.')
+    }
+    if (chunk.done) break
+    buffer += chunk.value.replaceAll('\r\n', '\n') // the format allows either line ending
+    // A network chunk can end in the middle of an event: only handle complete
+    // blocks (ending in a blank line) and keep the rest for the next chunk.
+    const blocks = buffer.split('\n\n')
+    buffer = blocks.pop()
+    for (const block of blocks) {
+      const { event, data } = parseEvent(block)
+      if (event === 'mood') onMood?.(data)
+      else if (event === 'token') onToken?.(data.text)
+      else if (event === 'done') return data
+      else if (event === 'error') throw httpError(data.detail, data.status)
+    }
+  }
+  throw new Error('The reply ended unexpectedly. Please try again.')
+}
+
+function parseEvent(block) {
+  let event = 'message'
+  const data = []
+  for (const line of block.split('\n')) {
+    if (line.startsWith('event:')) event = line.slice(6).trim()
+    else if (line.startsWith('data:')) data.push(line.slice(5).trimStart())
+  }
+  return { event, data: data.length ? JSON.parse(data.join('\n')) : null }
 }
 
 const json = (method, body) => ({ method, body: JSON.stringify(body) })
@@ -74,6 +146,7 @@ export const api = {
   renameSession: (id, title) => request(`/sessions/${seg(id)}`, json('PATCH', { title })),
   deleteSession: (id) => request(`/sessions/${seg(id)}`, { method: 'DELETE' }),
   sendMessage: (id, message) => request(`/sessions/${seg(id)}/messages`, json('POST', { message })),
+  streamMessage,
 
   // Mood analytics dashboard (Phase 6). days = 0 means all time.
   dashboard: ({ days, sessionId }) => {

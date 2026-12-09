@@ -14,12 +14,14 @@ const NEW_CHAT = 'new'
  *
  * - `history` holds the messages the backend has saved.
  * - While a reply is on its way, `pending` holds the user's text so it shows
- *   straight away (an "optimistic" message) with a typing indicator.
+ *   straight away (an "optimistic" message) with a typing indicator. The reply
+ *   streams in: `pending.mood` arrives first, then `pending.reply` grows as the
+ *   AI writes. When it's done, the saved messages replace `pending`.
  * - Like ChatGPT, a chat is only created when its first message is sent.
  */
 export function useChat({ activeId, setActiveId, upsertSession }) {
   const [history, setHistory] = useState({ id: null, messages: [] })
-  const [pending, setPending] = useState(null) // { id, text }
+  const [pending, setPending] = useState(null) // { id, text, mood, reply }
   const [error, setError] = useState(null) // { id, message, retryText? }
   // Set when we create a chat ourselves: it's empty, so there's nothing to load.
   const justCreatedRef = useRef(null)
@@ -52,6 +54,10 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
       if (pending) return
       setError(null)
       let id = activeId
+      let replyText = ''
+      let frame = 0
+      // Change the pending message, unless it has already finished.
+      const update = (changes) => setPending((p) => (p && p.id === id ? { ...p, ...changes } : p))
       setPending({ id: id ?? NEW_CHAT, text })
       try {
         if (!id) {
@@ -63,7 +69,18 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
           setPending({ id, text })
           setActiveId(id)
         }
-        const result = await api.sendMessage(id, text)
+        const result = await api.streamMessage(id, text, {
+          onMood: (mood) => update({ mood }),
+          onToken: (piece) => {
+            replyText += piece
+            // Pieces can arrive faster than the screen redraws. Collect them and
+            // update the screen at most once per frame (about 60 times a second).
+            frame ||= requestAnimationFrame(() => {
+              frame = 0
+              update({ reply: replyText })
+            })
+          },
+        })
         upsertSession(result.session) // new title and count; moves it to the top
         setHistory((prev) => {
           if (prev.id !== id) return prev
@@ -77,6 +94,7 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
         // The backend saves nothing when a reply fails, so retrying is safe.
         setError({ id: id ?? NEW_CHAT, message: err.message, retryText: text })
       } finally {
+        cancelAnimationFrame(frame) // a screen update still waiting would bring the reply back
         setPending(null)
       }
     },

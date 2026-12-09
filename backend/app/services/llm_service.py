@@ -7,16 +7,20 @@ LangChain pieces used here:
     same BaseChatModel interface, so the rest of the code doesn't care which is used.
   - `prompt | model`: LCEL (LangChain Expression Language) pipes the filled
     prompt into the model, producing a "chain" we can .invoke()
+  - chain.stream(): the same chain, but the reply arrives in small pieces
+    ("chunks") as the model writes it. Adding chunks together (`a + b`) merges
+    their text, token usage and metadata into one message.
 """
 from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Generator
 from dataclasses import dataclass
 
 import openai
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
+from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage, HumanMessage
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 from app.core.config import Settings
@@ -67,6 +71,9 @@ def _common_kwargs(settings: Settings) -> dict:
         max_tokens=settings.llm_max_tokens,
         timeout=settings.llm_timeout_seconds,
         max_retries=settings.llm_max_retries,    # retries 429/5xx with backoff
+        # When streaming, ask for token usage in a last extra chunk. LangChain only
+        # does this by default for api.openai.com, not for Groq or Azure.
+        stream_usage=True,
     )
     if settings.llm_temperature is not None:
         kwargs["temperature"] = settings.llm_temperature
@@ -157,17 +164,25 @@ class LLMService:
         history: list[ChatTurn] | None = None,
         support: SupportDecision | None = None,
     ) -> LLMReply:
-        inputs = {
-            "system_prompt": build_system_prompt(mood, support),
-            "history": to_langchain_messages(history or []),
-            "message": message,
-        }
-        reply = self._invoke(PROMPT, inputs)
-        # Metrics only: never log the conversation content.
-        logger.info(
-            "LLM reply: emotion=%s support=%s latency=%dms tokens=%s",
-            mood.emotion, support.kind if support else None, reply.latency_ms, reply.total_tokens,
-        )
+        reply = self._invoke(PROMPT, _reply_inputs(message, mood, history, support))
+        _log_reply(mood, support, reply)
+        return reply
+
+    def stream_reply(
+        self,
+        message: str,
+        mood: MoodAnalysis,
+        history: list[ChatTurn] | None = None,
+        support: SupportDecision | None = None,
+    ) -> Generator[str, None, LLMReply]:
+        """Like generate_reply, but yields the reply's text piece by piece.
+
+        It's a generator: loop over it to get the text pieces. When it ends, its
+        `return` value is the complete LLMReply (the full text plus metrics), which
+        the caller gets with `reply = yield from llm.stream_reply(...)`.
+        """
+        reply = yield from self._stream(PROMPT, _reply_inputs(message, mood, history, support))
+        _log_reply(mood, support, reply)
         return reply
 
     def complete(self, prompt: ChatPromptTemplate, inputs: dict) -> LLMReply:
@@ -186,16 +201,63 @@ class LLMService:
             # Log the error type only: messages can contain request data.
             logger.error("LLM call failed: %s", type(exc).__name__)
             raise _translate_error(exc) from exc
-        latency_ms = int((time.perf_counter() - start) * 1000)
+        return _to_reply(response, int((time.perf_counter() - start) * 1000))
 
-        usage = getattr(response, "usage_metadata", None) or {}
-        metadata = getattr(response, "response_metadata", None) or {}
-        return LLMReply(
-            content=response.content if isinstance(response.content, str) else str(response.content),
-            latency_ms=latency_ms,
-            prompt_tokens=usage.get("input_tokens"),
-            completion_tokens=usage.get("output_tokens"),
-            total_tokens=usage.get("total_tokens"),
-            model=metadata.get("model_name"),
-            finish_reason=metadata.get("finish_reason"),
-        )
+    def _stream(self, prompt: ChatPromptTemplate, inputs: dict) -> Generator[str, None, LLMReply]:
+        """Stream the model's reply, yielding text as it arrives."""
+        chain = prompt | self.chat_model
+        start = time.perf_counter()
+        first_text_ms: int | None = None
+        full: AIMessageChunk | None = None    # all chunks so far, added together
+        try:
+            for chunk in chain.stream(inputs):
+                full = chunk if full is None else full + chunk
+                # The usage chunk at the end has no text; reasoning models may also
+                # send chunks with only metadata while they "think".
+                text = chunk.content if isinstance(chunk.content, str) else ""
+                if text:
+                    if first_text_ms is None:
+                        first_text_ms = int((time.perf_counter() - start) * 1000)
+                    yield text
+        except LLMNotConfiguredError:
+            raise
+        except Exception as exc:
+            logger.error("LLM stream failed: %s", type(exc).__name__)
+            raise _translate_error(exc) from exc
+        latency_ms = int((time.perf_counter() - start) * 1000)
+        logger.info("LLM stream: first text after %sms, finished after %dms", first_text_ms, latency_ms)
+        return _to_reply(full or AIMessageChunk(content=""), latency_ms)
+
+
+def _reply_inputs(
+    message: str, mood: MoodAnalysis, history: list[ChatTurn] | None, support: SupportDecision | None,
+) -> dict:
+    """Fill the chat prompt's slots: mood-aware instructions, memory, the new message."""
+    return {
+        "system_prompt": build_system_prompt(mood, support),
+        "history": to_langchain_messages(history or []),
+        "message": message,
+    }
+
+
+def _log_reply(mood: MoodAnalysis, support: SupportDecision | None, reply: LLMReply) -> None:
+    # Metrics only: never log the conversation content.
+    logger.info(
+        "LLM reply: emotion=%s support=%s latency=%dms tokens=%s",
+        mood.emotion, support.kind if support else None, reply.latency_ms, reply.total_tokens,
+    )
+
+
+def _to_reply(response: BaseMessage, latency_ms: int) -> LLMReply:
+    """Read the text, token usage and model details from the model's answer."""
+    usage = getattr(response, "usage_metadata", None) or {}
+    metadata = getattr(response, "response_metadata", None) or {}
+    return LLMReply(
+        content=response.content if isinstance(response.content, str) else str(response.content),
+        latency_ms=latency_ms,
+        prompt_tokens=usage.get("input_tokens"),
+        completion_tokens=usage.get("output_tokens"),
+        total_tokens=usage.get("total_tokens"),
+        model=metadata.get("model_name"),
+        finish_reason=metadata.get("finish_reason"),
+    )

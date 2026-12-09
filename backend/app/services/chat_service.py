@@ -12,10 +12,17 @@ Persistent sessions (Phase 4): send_message(session_id, message)
 
 A failed LLM call is also written to the call log, so the monitoring page can
 show error rates, before the error is passed on to the user.
+
+stream_message() is the same flow, but as a generator that hands out the mood
+first, then the reply's text as the model writes it, then the saved exchange.
+Both versions share _prepare() (everything before the LLM) and _save()
+(everything after it), so they can't drift apart.
 """
 from __future__ import annotations
 
+from collections.abc import Generator
 from dataclasses import asdict, dataclass
+from datetime import datetime
 
 from app.core.exceptions import LLMNotConfiguredError, LLMServiceError, SessionNotFoundError
 from app.db.database import utcnow
@@ -28,7 +35,7 @@ from app.services.llm_service import ChatTurn, LLMReply, LLMService
 from app.services.memory_service import MemoryService
 from app.services.quality_checks import auto_score, run_checks
 from app.services.sentiment_service import MoodAnalysis, SentimentService
-from app.services.support_service import decide_support
+from app.services.support_service import SupportDecision, decide_support
 
 TITLE_MAX_LENGTH = 60
 
@@ -38,6 +45,18 @@ class ChatResult:
     mood: MoodAnalysis
     reply: LLMReply
     support_type: str | None = None   # "crisis" when helpline numbers should be shown
+
+
+@dataclass
+class PreparedTurn:
+    """Everything worked out before the LLM is called."""
+
+    session: ChatSession
+    message: str
+    sent_at: datetime
+    history: list[ChatTurn]
+    mood: MoodAnalysis
+    support: SupportDecision
 
 
 @dataclass
@@ -90,6 +109,37 @@ class ChatService:
 
         With user_id, the chat must belong to that user (otherwise: not found).
         """
+        turn = self._prepare(session_id, message, user_id)
+        try:
+            reply = self._llm.generate_reply(message, turn.mood, turn.history, turn.support)
+        except (LLMServiceError, LLMNotConfiguredError) as exc:
+            self._log_failure(exc, turn)
+            raise
+        return self._save(turn, reply)
+
+    def stream_message(
+        self, session_id: str, message: str, user_id: int | None = None,
+    ) -> Generator[MoodAnalysis | str | ExchangeResult, None, None]:
+        """Like send_message, but yields as it goes:
+
+            1. the MoodAnalysis of the message (as soon as the models are done)
+            2. pieces of reply text (str), as the LLM writes them
+            3. the ExchangeResult, once the exchange is saved
+
+        Nothing is saved if the LLM fails part-way, so a retry is safe.
+        """
+        turn = self._prepare(session_id, message, user_id)
+        yield turn.mood
+        try:
+            # `yield from` passes every text piece on to our caller, and gives us
+            # the generator's return value (the complete reply) at the end.
+            reply = yield from self._llm.stream_reply(message, turn.mood, turn.history, turn.support)
+        except (LLMServiceError, LLMNotConfiguredError) as exc:
+            self._log_failure(exc, turn)
+            raise
+        yield self._save(turn, reply)
+
+    def _prepare(self, session_id: str, message: str, user_id: int | None) -> PreparedTurn:
         session = self._repo.get_session(session_id, user_id)
         if session is None:
             raise SessionNotFoundError(session_id)
@@ -103,16 +153,18 @@ class ChatService:
         # each message): a check-in after a low streak, or crisis support.
         earlier = self._repo.recent_messages(session_id, self._check_in_cooldown * 2 + self._check_in_streak)
         support = decide_support(message, mood, earlier, self._check_in_streak, self._check_in_cooldown)
-        try:
-            reply = self._llm.generate_reply(message, mood, history, support)
-        except (LLMServiceError, LLMNotConfiguredError) as exc:
-            if self._monitoring is not None:
-                self._monitoring.add_call(error_call(exc, "chat", session_id=session_id, emotion=mood.emotion))
-            raise
+        return PreparedTurn(session, message, sent_at, history, mood, support)
 
+    def _log_failure(self, exc: Exception, turn: PreparedTurn) -> None:
+        if self._monitoring is not None:
+            self._monitoring.add_call(error_call(exc, "chat", session_id=turn.session.id, emotion=turn.mood.emotion))
+
+    def _save(self, turn: PreparedTurn, reply: LLMReply) -> ExchangeResult:
+        session, message, mood, support = turn.session, turn.message, turn.mood, turn.support
+        session_id = session.id
         # Only saved after the LLM succeeds: a failed attempt leaves no
         # half-finished exchange, and the user can simply retry.
-        user_msg = Message(role="user", content=message, created_at=sent_at, **asdict(mood))
+        user_msg = Message(role="user", content=message, created_at=turn.sent_at, **asdict(mood))
         assistant_msg = Message(
             role="assistant",
             content=reply.content,
@@ -123,7 +175,7 @@ class ChatService:
             model=reply.model,
             support_type=support.kind,
         )
-        checks =run_checks(reply.content, reply.finish_reason, question=message)
+        checks = run_checks(reply.content, reply.finish_reason, question=message)
         assistant_msg.evaluation = Evaluation(checks=checks, auto_score=auto_score(checks))
         call = LLMCall(
             kind="chat", status="ok", session_id=session_id, message=assistant_msg, emotion=mood.emotion,
@@ -131,7 +183,7 @@ class ChatService:
             completion_tokens=reply.completion_tokens, total_tokens=reply.total_tokens,
             finish_reason=reply.finish_reason,
         )
-        if session.title == DEFAULT_TITLE and not history:
+        if session.title == DEFAULT_TITLE and not turn.history:
             session.title = make_title(message)
         try:
             self._repo.add_exchange(session, user_msg, assistant_msg, extras=[call])
