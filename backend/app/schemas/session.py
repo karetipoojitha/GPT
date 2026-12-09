@@ -80,6 +80,17 @@ class SendMessageRequest(BaseModel):
         return clean_message(value)
 
 
+class RedoRequest(BaseModel):
+    """Redo the latest exchange: no message = regenerate the reply, a message = edit and resend."""
+
+    message: str | None = Field(default=None, examples=["Can you help me plan my month?"])
+
+    @field_validator("message")
+    @classmethod
+    def validate_message(cls, value: str | None) -> str | None:
+        return clean_message(value) if value is not None else None
+
+
 class SendMessageResponse(BaseModel):
     session: SessionOut
     user_message: MessageOut

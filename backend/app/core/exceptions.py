@@ -44,6 +44,14 @@ class MessageNotFoundError(MoodGPTError):
     """No message with the given id."""
 
 
+class ConflictError(MoodGPTError):
+    """The request no longer matches the data, e.g. redoing a reply that isn't the latest (HTTP 409)."""
+
+    def __init__(self, user_message: str) -> None:
+        super().__init__(user_message)
+        self.user_message = user_message
+
+
 class NotAuthenticatedError(MoodGPTError):
     """No valid login: missing, expired or unknown session cookie (HTTP 401)."""
 

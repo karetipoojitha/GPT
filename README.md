@@ -52,6 +52,10 @@ keeping conversation history, visualising sentiment trends, and monitoring LLM q
   the chat's last 10 messages as memory.
 - Replies explain in plain words. Code is only given when you ask for it ("write a code for...",
   "give me a program..."), and is then shown formatted with a "Copy code" button.
+- **Regenerate** the latest reply (↻ under it) for a different answer, or **edit** your latest message
+  (✎ next to it) and resend it. The new exchange replaces the old one once it has arrived; if the AI
+  fails, the old one stays. Only the latest exchange can be redone, so earlier history never changes.
+  Editing the chat's first message also renames the chat, unless you renamed it yourself.
 - 👍 / 👎 on every reply, with an optional comment after 👎.
 
 **Mood check-ins & support** (see [Mood check-ins & support](#mood-check-ins--support))
@@ -317,6 +321,7 @@ cookie except `health`, `auth/status`, `auth/setup` and `auth/login`. 🔒 = adm
 | DELETE | `/api/sessions/{id}` | Delete a chat and its messages (the call log is kept) |
 | POST | `/api/sessions/{id}/messages` | `{"message": "..."}` → mood analysis + mood-aware reply, both saved |
 | POST | `/api/sessions/{id}/messages/stream` | Same body and result, streamed as Server-Sent Events: `mood`, then many `token` (`{"text"}`), then `done` (same data as above) or `error` (`{"detail", "status"}`). The chat UI uses this one |
+| POST | `/api/sessions/{id}/messages/{reply_id}/redo/stream` | `{}` regenerates the latest reply; `{"message": "..."}` edits the latest message and resends it. Streamed like the endpoint above. 409 if `reply_id` isn't the chat's latest reply |
 | PUT | `/api/messages/{id}/feedback` | `{"rating": 1 \| -1, "comment": "..."}` 👍/👎 on a reply |
 | DELETE | `/api/messages/{id}/feedback` | Remove the 👍/👎 |
 | GET | `/api/dashboard?days=30&session_id=&tz_offset=-330` | Mood dashboard numbers. `days=0` = all time; `tz_offset` = the browser's `getTimezoneOffset()` |

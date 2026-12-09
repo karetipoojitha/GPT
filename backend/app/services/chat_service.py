@@ -17,14 +17,18 @@ stream_message() is the same flow, but as a generator that hands out the mood
 first, then the reply's text as the model writes it, then the saved exchange.
 Both versions share _prepare() (everything before the LLM) and _save()
 (everything after it), so they can't drift apart.
+
+stream_redo() redoes the chat's latest exchange: the same message again
+(regenerate) or a corrected one (edit and resend). The old exchange is only
+deleted when the new one is saved, in the same transaction.
 """
 from __future__ import annotations
 
 from collections.abc import Generator
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
-from app.core.exceptions import LLMNotConfiguredError, LLMServiceError, SessionNotFoundError
+from app.core.exceptions import ConflictError, LLMNotConfiguredError, LLMServiceError, SessionNotFoundError
 from app.db.database import utcnow
 from app.db.monitoring_repository import MonitoringRepository
 from app.db.repositories import ChatRepository
@@ -57,6 +61,7 @@ class PreparedTurn:
     history: list[ChatTurn]
     mood: MoodAnalysis
     support: SupportDecision
+    replaces: list[Message] = field(default_factory=list)   # the exchange being redone, if any
 
 
 @dataclass
@@ -128,32 +133,59 @@ class ChatService:
 
         Nothing is saved if the LLM fails part-way, so a retry is safe.
         """
-        turn = self._prepare(session_id, message, user_id)
+        yield from self._stream(self._prepare(session_id, message, user_id))
+
+    def stream_redo(
+        self, session_id: str, reply_id: int, user_id: int | None = None, new_message: str | None = None,
+    ) -> Generator[MoodAnalysis | str | ExchangeResult, None, None]:
+        """Redo the latest exchange, streamed like stream_message.
+
+        reply_id is the reply being replaced; it must still be the chat's last message
+        (otherwise ConflictError, e.g. another tab added a message meanwhile).
+        new_message None regenerates the reply to the same message; a text edits it.
+        """
+        yield from self._stream(self._prepare(session_id, new_message, user_id, redo_of=reply_id))
+
+    def _stream(self, turn: PreparedTurn) -> Generator[MoodAnalysis | str | ExchangeResult, None, None]:
         yield turn.mood
         try:
             # `yield from` passes every text piece on to our caller, and gives us
             # the generator's return value (the complete reply) at the end.
-            reply = yield from self._llm.stream_reply(message, turn.mood, turn.history, turn.support)
+            reply = yield from self._llm.stream_reply(turn.message, turn.mood, turn.history, turn.support)
         except (LLMServiceError, LLMNotConfiguredError) as exc:
             self._log_failure(exc, turn)
             raise
         yield self._save(turn, reply)
 
-    def _prepare(self, session_id: str, message: str, user_id: int | None) -> PreparedTurn:
+    def _prepare(
+        self, session_id: str, message: str | None, user_id: int | None, redo_of: int | None = None,
+    ) -> PreparedTurn:
         session = self._repo.get_session(session_id, user_id)
         if session is None:
             raise SessionNotFoundError(session_id)
 
+        replaces: list[Message] = []
+        before_id = None       # when redoing: only messages before the old exchange count
+        if redo_of is not None:
+            last = self._repo.recent_messages(session_id, 2)
+            if [m.role for m in last] != ["user", "assistant"] or last[1].id != redo_of:
+                raise ConflictError(
+                    "Only the latest reply can be regenerated or edited. Reload the chat to see its newest messages."
+                )
+            replaces, before_id = last, last[0].id
+            if message is None:
+                message = last[0].content     # regenerate: same question, new answer
+
         sent_at = utcnow()
         # Memory is loaded BEFORE saving the new message, so it holds only earlier turns.
-        history = self._memory.get_history(session_id)
+        history = self._memory.get_history(session_id, before_id)
 
         mood = self._sentiment.analyze(message)
         # Look at how the user has felt over the last few messages (moods are saved with
         # each message): a check-in after a low streak, or crisis support.
-        earlier = self._repo.recent_messages(session_id, self._check_in_cooldown * 2 + self._check_in_streak)
+        earlier = self._repo.recent_messages(session_id, self._check_in_cooldown * 2 + self._check_in_streak, before_id)
         support = decide_support(message, mood, earlier, self._check_in_streak, self._check_in_cooldown)
-        return PreparedTurn(session, message, sent_at, history, mood, support)
+        return PreparedTurn(session, message, sent_at, history, mood, support, replaces)
 
     def _log_failure(self, exc: Exception, turn: PreparedTurn) -> None:
         if self._monitoring is not None:
@@ -183,10 +215,13 @@ class ChatService:
             completion_tokens=reply.completion_tokens, total_tokens=reply.total_tokens,
             finish_reason=reply.finish_reason,
         )
-        if session.title == DEFAULT_TITLE and not turn.history:
+        # The first message names the chat. Editing it renames the chat too, unless the
+        # user gave the chat their own title.
+        auto_title = DEFAULT_TITLE if not turn.replaces else make_title(turn.replaces[0].content)
+        if not turn.history and session.title in (DEFAULT_TITLE, auto_title):
             session.title = make_title(message)
         try:
-            self._repo.add_exchange(session, user_msg, assistant_msg, extras=[call])
+            self._repo.add_exchange(session, user_msg, assistant_msg, extras=[call], replaces=turn.replaces)
         except SessionNotFoundError:
             # The chat was deleted mid-reply: nothing to save it into. The LLM call
             # still happened (and used tokens), so keep it in the log, unlinked.

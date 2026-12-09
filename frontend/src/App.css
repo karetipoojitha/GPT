@@ -1294,3 +1294,59 @@ label .hint {
   background: var(--danger);
   color: #fff;
 }
+
+/* ---------- Edit and resend / regenerate (latest exchange only) ---------- */
+.user-meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.user-meta .icon-btn {
+  padding: 4px;
+}
+/* The pencil appears when hovering the message (always on touch screens). */
+@media (hover: hover) {
+  .msg.user .user-meta .icon-btn {
+    opacity: 0;
+  }
+  .msg.user:hover .user-meta .icon-btn,
+  .msg.user .user-meta .icon-btn:focus-visible {
+    opacity: 1;
+  }
+}
+.msg.user.editing {
+  justify-self: stretch;
+  max-width: none;
+}
+.edit-box {
+  background: var(--bubble);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 10px 14px;
+  display: grid;
+  gap: 8px;
+}
+.edit-box textarea {
+  border: 0;
+  outline: 0;
+  background: none;
+  resize: none;
+  line-height: 1.5;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.plain {
+  border: 1px solid var(--line);
+  background: none;
+  border-radius: 10px;
+  padding: 8px 14px;
+}
+.plain:hover {
+  background: var(--hover);
+}

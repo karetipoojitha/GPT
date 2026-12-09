@@ -7,6 +7,9 @@
     DELETE /api/sessions/{id}               delete (with its messages)
     POST   /api/sessions/{id}/messages      send a message, get the mood-aware reply
     POST   /api/sessions/{id}/messages/stream   the same, but the reply streams in as it's written
+    POST   /api/sessions/{id}/messages/{reply_id}/redo/stream
+                                            regenerate the latest reply, or edit its message
+                                            and resend (streamed the same way)
 
 Every route needs login and only ever sees the logged-in user's own chats.
 
@@ -37,6 +40,7 @@ from app.models.user import User
 from app.schemas.analysis import AnalyzeResponse
 from app.schemas.session import (
     MessageOut,
+    RedoRequest,
     SendMessageRequest,
     SendMessageResponse,
     SessionCreate,
@@ -123,7 +127,25 @@ def stream_message(
     repo: ChatRepository = Depends(get_chat_repository),
     user: User = Depends(get_current_user),
 ) -> StreamingResponse:
-    events = service.stream_message(session_id, body.message, user_id=user.id)
+    return _stream_response(service.stream_message(session_id, body.message, user_id=user.id), repo)
+
+
+@router.post("/{session_id}/messages/{reply_id}/redo/stream")
+def redo_message(
+    session_id: str,
+    reply_id: int,
+    body: RedoRequest | None = None,
+    service: ChatService = Depends(get_session_chat_service),
+    repo: ChatRepository = Depends(get_chat_repository),
+    user: User = Depends(get_current_user),
+) -> StreamingResponse:
+    """Replace the chat's latest exchange. Only the latest reply can be redone (409 otherwise)."""
+    new_message = body.message if body else None
+    return _stream_response(service.stream_redo(session_id, reply_id, user_id=user.id, new_message=new_message), repo)
+
+
+def _stream_response(events: Iterator, repo: ChatRepository) -> StreamingResponse:
+    """Turn the chat service's events into a Server-Sent Events response."""
     # Run the first step now, before the response starts: a wrong chat id or models
     # that aren't loaded still give a normal HTTP error (404 / 503). Once streaming
     # has begun the status code is already sent, so later errors become `error` events.

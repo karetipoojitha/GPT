@@ -79,14 +79,19 @@ class ChatRepository:
         )
         return list(self.db.scalars(stmt))
 
-    def recent_messages(self, session_id: str, limit: int) -> list[Message]:
-        """The last `limit` messages, returned oldest-first (conversation order)."""
+    def recent_messages(self, session_id: str, limit: int, before_id: int | None = None) -> list[Message]:
+        """The last `limit` messages, returned oldest-first (conversation order).
+
+        With before_id, only messages older than that one (used when an exchange is redone).
+        """
         stmt = (
             select(Message)
             .where(Message.session_id == session_id)
             .order_by(Message.id.desc())
             .limit(limit)
         )
+        if before_id is not None:
+            stmt = stmt.where(Message.id < before_id)
         return list(reversed(self.db.scalars(stmt).all()))
 
     def count_messages(self, session_id: str) -> int:
@@ -121,13 +126,22 @@ class ChatRepository:
         return list(self.db.execute(stmt))
 
     def add_exchange(
-        self, session: ChatSession, user_msg: Message, assistant_msg: Message, extras: list | None = None
+        self, session: ChatSession, user_msg: Message, assistant_msg: Message,
+        extras: list | None = None, replaces: list[Message] | None = None,
     ) -> None:
         """Save a user message and its reply together: both or neither (one transaction).
 
         `extras` are other rows saved in the same transaction (e.g. the LLM call log entry).
+        `replaces` are messages deleted in the same transaction (regenerate / edit): the
+        old exchange only disappears if the new one is saved.
         """
         try:
+            if replaces:
+                # Keep the old reply's LLM call in the log (it used tokens), but unlink it.
+                old_ids = [m.id for m in replaces]
+                self.db.execute(update(LLMCall).where(LLMCall.message_id.in_(old_ids)).values(message_id=None))
+                for old in replaces:
+                    session.messages.remove(old)   # delete-orphan: removing it deletes the row
             session.messages.extend([user_msg, assistant_msg])
             self.db.add_all(extras or [])
             session.updated_at = utcnow()

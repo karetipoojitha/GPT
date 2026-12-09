@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.core.exceptions import (
     AnalysisError,
     AuthError,
+    ConflictError,
     ForbiddenError,
     LLMNotConfiguredError,
     LLMServiceError,
@@ -115,6 +116,11 @@ async def session_not_found_handler(_: Request, __: SessionNotFoundError) -> JSO
 @app.exception_handler(MessageNotFoundError)
 async def message_not_found_handler(_: Request, __: MessageNotFoundError) -> JSONResponse:
     return JSONResponse(status_code=404, content={"detail": "Message not found."})
+
+
+@app.exception_handler(ConflictError)
+async def conflict_handler(_: Request, exc: ConflictError) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": exc.user_message})
 
 
 @app.exception_handler(NotAuthenticatedError)

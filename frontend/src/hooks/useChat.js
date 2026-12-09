@@ -18,11 +18,13 @@ const NEW_CHAT = 'new'
  *   streams in: `pending.mood` arrives first, then `pending.reply` grows as the
  *   AI writes. When it's done, the saved messages replace `pending`.
  * - Like ChatGPT, a chat is only created when its first message is sent.
+ * - The latest exchange can be redone: `regenerate` asks again, `edit` changes
+ *   the question first. The new exchange replaces the old one once it's saved.
  */
 export function useChat({ activeId, setActiveId, upsertSession }) {
   const [history, setHistory] = useState({ id: null, messages: [] })
   const [pending, setPending] = useState(null) // { id, text, mood, reply }
-  const [error, setError] = useState(null) // { id, message, retryText? }
+  const [error, setError] = useState(null) // { id, message, retry? }
   // Set when we create a chat ourselves: it's empty, so there's nothing to load.
   const justCreatedRef = useRef(null)
 
@@ -49,8 +51,10 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
     }
   }, [activeId, setActiveId])
 
-  const send = useCallback(
-    async (text) => {
+  // Send a new message, or (with `redo`) replace the chat's latest exchange:
+  // redo = { userId, replyId, message } where message null means "same question again".
+  const run = useCallback(
+    async (text, redo = null) => {
       if (pending) return
       setError(null)
       let id = activeId
@@ -58,7 +62,9 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
       let frame = 0
       // Change the pending message, unless it has already finished.
       const update = (changes) => setPending((p) => (p && p.id === id ? { ...p, ...changes } : p))
-      setPending({ id: id ?? NEW_CHAT, text })
+      // While redoing, the old exchange is hidden; it comes back if the redo fails.
+      const replaces = redo ? [redo.userId, redo.replyId] : null
+      setPending({ id: id ?? NEW_CHAT, text, replaces })
       try {
         if (!id) {
           const session = await api.createSession()
@@ -69,7 +75,7 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
           setPending({ id, text })
           setActiveId(id)
         }
-        const result = await api.streamMessage(id, text, {
+        const handlers = {
           onMood: (mood) => update({ mood }),
           onToken: (piece) => {
             replyText += piece
@@ -80,19 +86,30 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
               update({ reply: replyText })
             })
           },
-        })
+        }
+        const result = redo
+          ? await api.redoMessage(id, redo.replyId, redo.message, handlers)
+          : await api.streamMessage(id, text, handlers)
         upsertSession(result.session) // new title and count; moves it to the top
         setHistory((prev) => {
           if (prev.id !== id) return prev
+          const kept = prev.messages.filter((m) => !replaces?.includes(m.id))
           // If the chat was reopened while waiting, the reload may already include
           // this exchange: only add messages that aren't there yet.
-          const have = new Set(prev.messages.map((m) => m.id))
+          const have = new Set(kept.map((m) => m.id))
           const fresh = [result.user_message, result.assistant_message].filter((m) => !have.has(m.id))
-          return { id, messages: [...prev.messages, ...fresh] }
+          return { id, messages: [...kept, ...fresh] }
         })
       } catch (err) {
-        // The backend saves nothing when a reply fails, so retrying is safe.
-        setError({ id: id ?? NEW_CHAT, message: err.message, retryText: text })
+        if (err.status === 409) {
+          // The chat changed meanwhile (e.g. in another tab): show its newest messages.
+          // Retrying the same redo would fail again, so no Retry button.
+          setError({ id, message: err.message })
+          api.getSession(id).then((detail) => setHistory({ id, messages: detail.messages ?? [] }), () => {})
+        } else {
+          // The backend saves nothing when a reply fails, so retrying is safe.
+          setError({ id: id ?? NEW_CHAT, message: err.message, retry: { text, redo } })
+        }
       } finally {
         cancelAnimationFrame(frame) // a screen update still waiting would bring the reply back
         setPending(null)
@@ -101,14 +118,31 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
     [activeId, pending, setActiveId, upsertSession],
   )
 
+  const send = useCallback((text) => run(text), [run])
+  // Ask for a new answer to the same question.
+  const regenerate = useCallback(
+    (userMessage, reply) => run(userMessage.content, { userId: userMessage.id, replyId: reply.id, message: null }),
+    [run],
+  )
+  // Change the question and get a new answer to it.
+  const edit = useCallback(
+    (userMessage, reply, text) => run(text, { userId: userMessage.id, replyId: reply.id, message: text }),
+    [run],
+  )
+
   const here = activeId ?? NEW_CHAT
   const visibleError = error?.id === here ? error : null
+  const showPending = pending?.id === here ? pending : null
+  const messages = history.id === activeId ? history.messages : []
   return {
-    messages: history.id === activeId ? history.messages : [],
+    messages: showPending?.replaces ? messages.filter((m) => !showPending.replaces.includes(m.id)) : messages,
     loadingHistory: Boolean(activeId) && history.id !== activeId && !visibleError,
     pending, // any chat: used to block sending a second message at once
-    showPending: pending?.id === here ? pending : null,
+    showPending,
     error: visibleError,
+    retry: () => visibleError?.retry && run(visibleError.retry.text, visibleError.retry.redo),
     send,
+    regenerate,
+    edit,
   }
 }

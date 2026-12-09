@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { api } from '../api/client'
-import { CheckIcon, CopyIcon, ThumbDownIcon, ThumbUpIcon } from './Icons'
+import { CheckIcon, CopyIcon, PencilIcon, RegenerateIcon, ThumbDownIcon, ThumbUpIcon } from './Icons'
 import MoodBadge from './MoodBadge'
 import { moodOf } from '../mood'
 
@@ -181,16 +181,87 @@ function ReplyMeta({ message, replyTo }) {
   )
 }
 
-// streaming: the reply is still being written, so it has no buttons yet (nothing is saved).
-export default function Message({ message, pending = false, streaming = false, replyTo = null }) {
-  if (message.role === 'user') {
+const MAX_LENGTH = 4000 // same limit as the backend (MAX_MESSAGE_LENGTH)
+
+// Change a sent message in place. Enter sends, Shift+Enter adds a line, Escape cancels.
+function EditBox({ initial, onSave, onCancel }) {
+  const [text, setText] = useState(initial)
+  const ref = useRef(null)
+  useEffect(() => {
+    const el = ref.current
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px` // grow with the text
+  }, [text])
+  useEffect(() => {
+    const el = ref.current
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length) // cursor at the end
+  }, [])
+
+  const trimmed = text.trim()
+  const tooLong = trimmed.length > MAX_LENGTH
+  const canSave = trimmed.length > 0 && !tooLong
+  const save = (e) => {
+    e?.preventDefault()
+    if (canSave) onSave(trimmed)
+  }
+  return (
+    <form className="edit-box" onSubmit={save}>
+      <textarea
+        ref={ref}
+        value={text}
+        rows={1}
+        aria-label="Edit your message"
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') onCancel()
+          else if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) save(e)
+        }}
+      />
+      {tooLong && <p className="sub error-text">Too long: {trimmed.length} / {MAX_LENGTH} characters</p>}
+      <div className="edit-actions">
+        <button type="button" className="plain" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="primary" disabled={!canSave}>Send</button>
+      </div>
+    </form>
+  )
+}
+
+function UserMessage({ message, pending, onEdit }) {
+  const [editing, setEditing] = useState(false)
+  if (editing && onEdit) {
     return (
-      <div className={`msg user${pending ? ' pending' : ''}`}>
-        <div className="bubble">{message.content}</div>
-        {pending ? <span className="sub">Reading your mood…</span> : <MoodBadge message={message} />}
+      <div className="msg user editing">
+        <EditBox
+          initial={message.content}
+          onCancel={() => setEditing(false)}
+          onSave={(text) => {
+            setEditing(false)
+            onEdit(text)
+          }}
+        />
       </div>
     )
   }
+  return (
+    <div className={`msg user${pending ? ' pending' : ''}`}>
+      <div className="bubble">{message.content}</div>
+      <div className="user-meta">
+        {onEdit && (
+          <button className="icon-btn" onClick={() => setEditing(true)} aria-label="Edit message" title="Edit and resend">
+            <PencilIcon />
+          </button>
+        )}
+        {pending ? <span className="sub">Reading your mood…</span> : <MoodBadge message={message} />}
+      </div>
+    </div>
+  )
+}
+
+// streaming: the reply is still being written, so it has no buttons yet (nothing is saved).
+// onRegenerate / onEdit are only given for the latest exchange (redoing older ones isn't supported).
+export default function Message({ message, pending = false, streaming = false, replyTo = null, onRegenerate = null, onEdit = null }) {
+  if (message.role === 'user') return <UserMessage message={message} pending={pending} onEdit={onEdit} />
   return (
     <div className={`msg assistant${streaming ? ' streaming' : ''}`}>
       <div className="avatar" aria-hidden="true">M</div>
@@ -205,6 +276,11 @@ export default function Message({ message, pending = false, streaming = false, r
         {!streaming && (
           <div className="msg-actions">
             <CopyButton text={message.content} />
+            {onRegenerate && (
+              <button className="icon-btn" onClick={onRegenerate} aria-label="Regenerate reply" title="Regenerate">
+                <RegenerateIcon />
+              </button>
+            )}
             <Feedback message={message} />
             <ReplyMeta message={message} replyTo={replyTo} />
           </div>

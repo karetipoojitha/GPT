@@ -167,9 +167,20 @@ function App({ user, onLogout }) {
           ) : (
             <div className="thread-inner">
               {chat.loadingHistory && <p className="sub center">Loading chat…</p>}
-              {chat.messages.map((m, i) => (
-                <Message key={m.id} message={m} replyTo={m.role === 'assistant' ? chat.messages[i - 1] : null} />
-              ))}
+              {chat.messages.map((m, i) => {
+                // Only the latest exchange (a message and its reply) can be redone.
+                const latest = !busy && isLatestExchange(chat.messages, i)
+                const pair = m.role === 'user' ? [m, chat.messages[i + 1]] : [chat.messages[i - 1], m]
+                return (
+                  <Message
+                    key={m.id}
+                    message={m}
+                    replyTo={m.role === 'assistant' ? chat.messages[i - 1] : null}
+                    onRegenerate={latest && m.role === 'assistant' ? () => chat.regenerate(...pair) : null}
+                    onEdit={latest && m.role === 'user' ? (text) => chat.edit(...pair, text) : null}
+                  />
+                )
+              })}
               {chat.showPending && (
                 <>
                   {/* The mood arrives first, before the reply: show its badge straight away. */}
@@ -187,8 +198,8 @@ function App({ user, onLogout }) {
               {chat.error && (
                 <div className="banner error" role="alert">
                   <span>{chat.error.message}</span>
-                  {chat.error.retryText && (
-                    <button onClick={() => chat.send(chat.error.retryText)} disabled={busy}>
+                  {chat.error.retry && (
+                    <button onClick={chat.retry} disabled={busy}>
                       Retry
                     </button>
                   )}
@@ -204,6 +215,13 @@ function App({ user, onLogout }) {
       )}
     </div>
   )
+}
+
+// True for the last user message and the reply right after it, when the chat ends with that pair.
+function isLatestExchange(messages, i) {
+  const n = messages.length
+  if (n < 2 || messages[n - 2].role !== 'user' || messages[n - 1].role !== 'assistant') return false
+  return i >= n - 2
 }
 
 export default App

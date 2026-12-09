@@ -63,15 +63,27 @@ async function throwResponseError(response) {
  * onMood(analysis) is called once, onToken(text) for every piece of the reply.
  * Resolves with the `done` data ({ session, user_message, assistant_message }).
  */
-async function streamMessage(id, message, { onMood, onToken } = {}) {
-  const path = `/sessions/${seg(id)}/messages/stream`
+function streamMessage(id, message, handlers) {
+  return readStream(`/sessions/${seg(id)}/messages/stream`, { message }, handlers)
+}
+
+/**
+ * Redo the chat's latest exchange, streamed like streamMessage. replyId is the
+ * latest reply. message null = regenerate it; a text = edit the question and resend.
+ */
+function redoMessage(id, replyId, message, handlers) {
+  const body = message == null ? {} : { message }
+  return readStream(`/sessions/${seg(id)}/messages/${seg(replyId)}/redo/stream`, body, handlers)
+}
+
+async function readStream(path, body, { onMood, onToken } = {}) {
   let response
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify(body),
     })
   } catch {
     throw new Error('Cannot reach the backend. Is it running on port 8000?')
@@ -147,6 +159,7 @@ export const api = {
   deleteSession: (id) => request(`/sessions/${seg(id)}`, { method: 'DELETE' }),
   sendMessage: (id, message) => request(`/sessions/${seg(id)}/messages`, json('POST', { message })),
   streamMessage,
+  redoMessage,
 
   // Mood analytics dashboard (Phase 6). days = 0 means all time.
   dashboard: ({ days, sessionId }) => {
