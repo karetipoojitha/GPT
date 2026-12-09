@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.monitoring_repository import MonitoringRepository
-from app.models.chat import Message
+from app.models.chat import DAILY_CHECKIN, Message
 from app.models.monitoring import Evaluation, LLMCall
 from app.services.quality_checks import auto_score, run_checks
 
@@ -23,6 +23,7 @@ def backfill_monitoring(db: Session) -> int:
         select(Message)
         .outerjoin(Evaluation, Evaluation.message_id == Message.id)
         .where(Message.role == "assistant", Evaluation.id.is_(None))
+        .where(Message.support_type.is_distinct_from(DAILY_CHECKIN))   # fixed greetings, not AI replies
         .order_by(Message.id)
     )
     replies = list(db.scalars(stmt))

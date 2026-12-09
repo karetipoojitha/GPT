@@ -10,6 +10,7 @@ import Message, { TypingIndicator } from './components/Message'
 import Sidebar from './components/Sidebar'
 import Users from './components/Users'
 import { useChat } from './hooks/useChat'
+import { useDailyCheckin } from './hooks/useDailyCheckin'
 import { useSessions } from './hooks/useSessions'
 import { moodOf, pct } from './mood'
 import './App.css'
@@ -82,6 +83,7 @@ function App({ user, onLogout }) {
 
   const sessions = useSessions()
   const chat = useChat({ activeId: chatId, setActiveId, upsertSession: sessions.upsert })
+  const checkin = useDailyCheckin({ upsertSession: sessions.upsert, activeId, setActiveId })
   const active = sessions.sessions.find((s) => s.id === chatId)
 
   const openChat = (id) => {
@@ -212,6 +214,14 @@ function App({ user, onLogout }) {
 
         <Composer onSend={chat.send} disabled={busy} chatKey={chatId ?? 'new'} />
       </main>
+      )}
+
+      {checkin.ready && (
+        <div className="toast" role="status">
+          <span>💙 Your daily check-in is ready.</span>
+          <button className="primary" onClick={checkin.open}>Open</button>
+          <button className="icon-btn" onClick={checkin.dismiss} aria-label="Dismiss">✕</button>
+        </div>
       )}
     </div>
   )

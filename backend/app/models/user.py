@@ -29,6 +29,10 @@ class User(Base):
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # Daily mood check-in: the user's chosen local time ("21:00"), or None when it's off,
+    # and the local date ("2026-12-09") of the last check-in, so there's one per day.
+    checkin_time: Mapped[str | None] = mapped_column(String(5))
+    last_checkin_date: Mapped[str | None] = mapped_column(String(10))
 
     auth_sessions: Mapped[list[AuthSession]] = relationship(
         back_populates="user", cascade="all, delete-orphan"

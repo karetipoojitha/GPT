@@ -1,6 +1,78 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { MenuIcon } from './Icons'
+
+// Daily mood check-in: on/off and the time (your local time).
+function DailyCheckin() {
+  const [saved, setSaved] = useState(undefined) // undefined = loading, null = off, "21:00" = on
+  const [on, setOn] = useState(false)
+  const [time, setTime] = useState('21:00')
+  const [message, setMessage] = useState(null) // { ok: bool, text }
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    api
+      .checkinSettings()
+      .then(({ time: t }) => {
+        setSaved(t)
+        setOn(t !== null)
+        if (t) setTime(t)
+      })
+      .catch((err) => setMessage({ ok: false, text: err.message }))
+  }, [])
+
+  const save = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setMessage(null)
+    try {
+      const { time: t } = await api.saveCheckinSettings(on ? time : null)
+      setSaved(t)
+      setMessage({
+        ok: true,
+        text: t
+          ? `Saved. Each day after ${t}, a check-in chat will be waiting for you in MoodGPT.`
+          : 'Daily check-ins are off.',
+      })
+    } catch (err) {
+      setMessage({ ok: false, text: err.message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const changed = saved !== undefined && (on ? time : null) !== saved
+  return (
+    <form className="card form" onSubmit={save}>
+      <h2 className="card-title">Daily mood check-in</h2>
+      <p className="sub">
+        Once a day, MoodGPT starts a chat asking how your day was. Your answer adds a point to your mood
+        dashboard, even on days you wouldn&apos;t have chatted. It appears the first time you open MoodGPT
+        after the time you choose.
+      </p>
+      <label className="check">
+        <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} disabled={saved === undefined} />
+        Check in with me every day
+      </label>
+      {on && (
+        <label>
+          Time <span className="hint">(your local time)</span>
+          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} required />
+        </label>
+      )}
+      {message && (
+        <p className={message.ok ? 'form-ok' : 'auth-error'} role={message.ok ? 'status' : 'alert'}>
+          {message.text}
+        </p>
+      )}
+      <div>
+        <button className="primary" type="submit" disabled={busy || !changed}>
+          {busy ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+    </form>
+  )
+}
 
 // Your account: who you are, change your password, log out.
 export default function Account({ user, onLogout, onOpenSidebar }) {
@@ -51,6 +123,8 @@ export default function Account({ user, onLogout, onOpenSidebar }) {
               <button className="toggle" onClick={onLogout}>Log out</button>
             </div>
           </section>
+
+          <DailyCheckin />
 
           <form className="card form" onSubmit={submit}>
             <h2 className="card-title">Change password</h2>

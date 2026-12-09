@@ -1350,3 +1350,30 @@ label .hint {
 .plain:hover {
   background: var(--hover);
 }
+
+/* ---------- Daily check-in notice (bottom right, on any page) ---------- */
+.toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.15);
+  font-size: 14px;
+}
+.toast .primary {
+  padding: 6px 14px;
+}
+@media (max-width: 640px) {
+  .toast {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+  }
+}

@@ -64,6 +64,15 @@ keeping conversation history, visualising sentiment trends, and monitoring LLM q
 - If a message mentions suicide or self-harm, the reply responds with care and a helpline card
   appears under it, added by the app itself.
 
+**Daily mood check-in** (optional, under **Account**)
+- Pick a time (your local time). Each day, the first time you open MoodGPT after it, a new chat
+  "Daily check-in · 9 Dec" is waiting, where MoodGPT asks how your day was. If you're on the empty
+  New chat screen it opens by itself; anywhere else a small notice offers to open it.
+- Your answer is analysed like any message, so the mood dashboard gets a point every day.
+- At most one per day. The greeting is a fixed text (no AI call, no tokens), so it isn't rated,
+  regenerated or counted on the monitoring page. There's no background job: the app asks
+  "is a check-in due?" when it opens, when you return to the tab, and every 5 minutes.
+
 **Accounts** (see [Accounts & login](#accounts--login))
 - Login with username and password. The first account is the admin; the admin creates the others.
 - Each user sees only their own chats and mood dashboard. The admin also gets LLM monitoring
@@ -322,6 +331,8 @@ cookie except `health`, `auth/status`, `auth/setup` and `auth/login`. 🔒 = adm
 | POST | `/api/sessions/{id}/messages` | `{"message": "..."}` → mood analysis + mood-aware reply, both saved |
 | POST | `/api/sessions/{id}/messages/stream` | Same body and result, streamed as Server-Sent Events: `mood`, then many `token` (`{"text"}`), then `done` (same data as above) or `error` (`{"detail", "status"}`). The chat UI uses this one |
 | POST | `/api/sessions/{id}/messages/{reply_id}/redo/stream` | `{}` regenerates the latest reply; `{"message": "..."}` edits the latest message and resends it. Streamed like the endpoint above. 409 if `reply_id` isn't the chat's latest reply |
+| GET / PUT | `/api/checkin/settings` | Your daily check-in time: `{"time": "21:00"}`, or `{"time": null}` for off |
+| POST | `/api/checkin/today?tz_offset=-330` | Creates today's check-in chat if it's due; returns `{"session": ...}` or `{"session": null}`. `tz_offset` is the browser's `getTimezoneOffset()` |
 | PUT | `/api/messages/{id}/feedback` | `{"rating": 1 \| -1, "comment": "..."}` 👍/👎 on a reply |
 | DELETE | `/api/messages/{id}/feedback` | Remove the 👍/👎 |
 | GET | `/api/dashboard?days=30&session_id=&tz_offset=-330` | Mood dashboard numbers. `days=0` = all time; `tz_offset` = the browser's `getTimezoneOffset()` |

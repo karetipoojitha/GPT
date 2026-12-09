@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.db.database import utcnow
-from app.models.chat import Message
+from app.models.chat import DAILY_CHECKIN, Message
 from app.models.monitoring import Evaluation, Feedback, LLMCall
 
 
@@ -37,10 +37,11 @@ class MonitoringRepository:
 
     def replies(self, since: datetime | None = None) -> list[Message]:
         """Assistant replies, oldest first, with feedback and evaluation loaded in 2 extra queries
-        (selectinload) instead of 2 per reply."""
+        (selectinload) instead of 2 per reply. Daily check-in greetings are fixed texts, not
+        AI replies, so they're left out."""
         stmt = (
             select(Message)
-            .where(Message.role == "assistant")
+            .where(Message.role == "assistant", Message.support_type.is_distinct_from(DAILY_CHECKIN))
             .options(selectinload(Message.feedback), selectinload(Message.evaluation))
             .order_by(Message.id)
         )

@@ -17,6 +17,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.database import Base, UTCDateTime, utcnow
 
 DEFAULT_TITLE = "New chat"
+# support_type of the greeting that starts a daily mood check-in chat (a fixed text, not an AI reply).
+DAILY_CHECKIN = "daily_checkin"
 
 
 class ChatSession(Base):

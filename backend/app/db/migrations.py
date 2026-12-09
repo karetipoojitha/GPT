@@ -19,6 +19,8 @@ logger = logging.getLogger(__name__)
 COLUMNS = [
     ("chat_sessions", "user_id", "INTEGER REFERENCES users(id) ON DELETE CASCADE"),
     ("messages", "support_type", "VARCHAR(16)"),
+    ("users", "checkin_time", "VARCHAR(5)"),
+    ("users", "last_checkin_date", "VARCHAR(10)"),
 ]
 
 

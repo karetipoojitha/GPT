@@ -273,7 +273,16 @@ export default function Message({ message, pending = false, streaming = false, r
           </ReactMarkdown>
         </div>
         {message.support_type === 'crisis' && <SupportCard />}
-        {!streaming && (
+        {message.support_type === 'daily_checkin' ? (
+          // A fixed greeting from MoodGPT, not an AI reply: nothing to rate or regenerate.
+          <div className="msg-actions">
+            <span className="reply-meta">
+              <span className="check-in" title="Your daily mood check-in. Change its time under Account.">
+                💙 Daily check-in
+              </span>
+            </span>
+          </div>
+        ) : !streaming && (
           <div className="msg-actions">
             <CopyButton text={message.content} />
             {onRegenerate && (
