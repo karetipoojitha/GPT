@@ -51,10 +51,11 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
     }
   }, [activeId, setActiveId])
 
-  // Send a new message, or (with `redo`) replace the chat's latest exchange:
-  // redo = { userId, replyId, message } where message null means "same question again".
+  // Send a new message (with any attached files), or (with `redo`) replace the chat's
+  // latest exchange: redo = { userId, replyId, message } where message null means
+  // "same question again". A redone message keeps its files on the backend.
   const run = useCallback(
-    async (text, redo = null) => {
+    async (text, redo = null, files = []) => {
       if (pending) return
       setError(null)
       let id = activeId
@@ -64,7 +65,9 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
       const update = (changes) => setPending((p) => (p && p.id === id ? { ...p, ...changes } : p))
       // While redoing, the old exchange is hidden; it comes back if the redo fails.
       const replaces = redo ? [redo.userId, redo.replyId] : null
-      setPending({ id: id ?? NEW_CHAT, text, replaces })
+      // Files show under the pending message straight away, like after it's saved.
+      const sources = files.map((f) => ({ url: f.name, kind: f.kind, title: f.title, ok: Boolean(f.text), truncated: f.truncated, note: f.note, source: 'file' }))
+      setPending({ id: id ?? NEW_CHAT, text, replaces, sources })
       try {
         if (!id) {
           const session = await api.createSession()
@@ -72,7 +75,7 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
           justCreatedRef.current = id
           upsertSession(session)
           setHistory({ id, messages: [] })
-          setPending({ id, text })
+          setPending({ id, text, sources })
           setActiveId(id)
         }
         const handlers = {
@@ -90,7 +93,7 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
         }
         const result = redo
           ? await api.redoMessage(id, redo.replyId, redo.message, handlers)
-          : await api.streamMessage(id, text, handlers)
+          : await api.streamMessage(id, text, files, handlers)
         upsertSession(result.session) // new title and count; moves it to the top
         setHistory((prev) => {
           if (prev.id !== id) return prev
@@ -109,7 +112,7 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
           api.getSession(id).then((detail) => setHistory({ id, messages: detail.messages ?? [] }), () => {})
         } else {
           // The backend saves nothing when a reply fails, so retrying is safe.
-          setError({ id: id ?? NEW_CHAT, message: err.message, retry: { text, redo } })
+          setError({ id: id ?? NEW_CHAT, message: err.message, retry: { text, redo, files } })
         }
       } finally {
         cancelAnimationFrame(frame) // a screen update still waiting would bring the reply back
@@ -119,7 +122,7 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
     [activeId, pending, setActiveId, upsertSession],
   )
 
-  const send = useCallback((text) => run(text), [run])
+  const send = useCallback((text, files = []) => run(text, null, files), [run])
   // Ask for a new answer to the same question.
   const regenerate = useCallback(
     (userMessage, reply) => run(userMessage.content, { userId: userMessage.id, replyId: reply.id, message: null }),
@@ -141,7 +144,7 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
     pending, // any chat: used to block sending a second message at once
     showPending,
     error: visibleError,
-    retry: () => visibleError?.retry && run(visibleError.retry.text, visibleError.retry.redo),
+    retry: () => visibleError?.retry && run(visibleError.retry.text, visibleError.retry.redo, visibleError.retry.files),
     send,
     regenerate,
     edit,

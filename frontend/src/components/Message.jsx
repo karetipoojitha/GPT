@@ -227,7 +227,7 @@ function EditBox({ initial, onSave, onCancel }) {
   )
 }
 
-const SOURCE_ICONS = { youtube: '▶', pdf: '📄', text: '📄', web: '🔗' }
+const SOURCE_ICONS = { youtube: '▶', pdf: '📄', docx: '📝', csv: '📊', text: '📄', web: '🔗' }
 
 function hostOf(url) {
   try {
@@ -248,7 +248,11 @@ function Sources({ sources }) {
         return (
           <li key={s.url} className={`source${s.ok ? '' : ' failed'}`} title={s.note ?? 'Read in full'}>
             <span aria-hidden="true">{SOURCE_ICONS[s.kind] ?? '🔗'}</span>
-            <a href={s.url} target="_blank" rel="noreferrer">{s.title || hostOf(s.url)}</a>
+            {s.source === 'file' ? (
+              <span className="source-name">{s.url}</span>
+            ) : (
+              <a href={s.url} target="_blank" rel="noreferrer">{s.title || hostOf(s.url)}</a>
+            )}
             {problem && (
               <span className="source-note">{s.ok ? 'partly read' : "couldn't read"}</span>
             )}

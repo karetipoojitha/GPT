@@ -1422,3 +1422,74 @@ label .hint {
 .source.failed .source-note {
   color: var(--danger);
 }
+
+/* ---------- Attached files (composer) ---------- */
+.composer-box {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+}
+.composer-box.dragging {
+  border-color: var(--accent);
+  border-style: dashed;
+}
+.composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+.composer-row textarea {
+  padding-left: 4px;
+}
+.attach {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+}
+.attach:disabled {
+  opacity: 0.4;
+}
+.file-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.file-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 2px 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bubble);
+  font-size: 13px;
+}
+.file-chip .icon-btn {
+  padding: 2px 6px;
+}
+.file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 260px;
+}
+.file-detail {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.file-chip.failed .file-detail {
+  color: var(--danger);
+}
+.source-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 320px;
+}

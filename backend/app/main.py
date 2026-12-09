@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import analysis, auth, chat, checkin, dashboard, health, monitoring, sessions
+from app.api.routes import analysis, auth, chat, checkin, dashboard, files, health, monitoring, sessions
 from app.core.config import get_settings
 from app.core.exceptions import (
     AnalysisError,
@@ -155,6 +155,7 @@ app.include_router(sessions.router, prefix="/api")
 app.include_router(dashboard.router, prefix="/api")
 app.include_router(monitoring.router, prefix="/api")
 app.include_router(checkin.router, prefix="/api")
+app.include_router(files.router, prefix="/api")
 
 
 @app.get("/", include_in_schema=False)

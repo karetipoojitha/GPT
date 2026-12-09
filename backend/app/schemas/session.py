@@ -51,6 +51,44 @@ class SourceOut(BaseModel):
     ok: bool = False          # some content could be read
     truncated: bool = False   # only the first part was read
     note: str | None = None   # a problem or caveat, in plain words
+    source: str = "link"      # "link" or "file" (for a file, url is its name)
+
+
+MAX_FILE_TEXT = 200_000
+
+
+class FileOut(BaseModel):
+    """What was read from an attached file (POST /api/files/read)."""
+
+    name: str
+    kind: str                 # "pdf" | "docx" | "text" | "csv" | "file" (unsupported)
+    title: str | None = None
+    text: str = ""
+    truncated: bool = False
+    note: str | None = None
+    ok: bool = False
+
+    @classmethod
+    def from_content(cls, content) -> "FileOut":
+        return cls(name=content.url, kind=content.kind, title=content.title, text=content.text,
+                   truncated=content.truncated, note=content.note, ok=content.ok)
+
+
+class FileIn(BaseModel):
+    """A file read by /api/files/read, sent back with the message it belongs to."""
+
+    name: str = Field(..., min_length=1, max_length=255)
+    kind: str = Field(..., max_length=16)
+    title: str | None = Field(default=None, max_length=500)
+    text: str = Field(default="", max_length=MAX_FILE_TEXT)
+    truncated: bool = False
+    note: str | None = Field(default=None, max_length=1000)
+
+    def to_content(self):
+        from app.services.link_reader import LinkContent
+
+        return LinkContent(url=self.name, kind=self.kind, title=self.title, text=self.text,
+                           truncated=self.truncated, note=self.note, source="file")
 
 
 class MessageOut(BaseModel):
@@ -86,6 +124,7 @@ class SessionDetail(SessionOut):
 
 class SendMessageRequest(BaseModel):
     message: str = Field(..., examples=["Can you help me plan my week?"])
+    files: list[FileIn] = Field(default_factory=list, max_length=2)   # attached files, already read
 
     @field_validator("message")
     @classmethod

@@ -116,7 +116,7 @@ def send_message(
     repo: ChatRepository = Depends(get_chat_repository),
     user: User = Depends(get_current_user),
 ):
-    result = service.send_message(session_id, body.message, user_id=user.id)
+    result = service.send_message(session_id, body.message, user_id=user.id, files=[f.to_content() for f in body.files])
     return _exchange_out(result, repo)
 
 
@@ -128,7 +128,8 @@ def stream_message(
     repo: ChatRepository = Depends(get_chat_repository),
     user: User = Depends(get_current_user),
 ) -> StreamingResponse:
-    return _stream_response(service.stream_message(session_id, body.message, user_id=user.id), repo)
+    files = [f.to_content() for f in body.files]
+    return _stream_response(service.stream_message(session_id, body.message, user_id=user.id, files=files), repo)
 
 
 @router.post("/{session_id}/messages/{reply_id}/redo/stream")

@@ -27,6 +27,7 @@ deleted when the new one is saved, in the same transaction.
 """
 from __future__ import annotations
 
+import logging
 from collections.abc import Generator
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
@@ -44,6 +45,8 @@ from app.services.memory_service import MemoryService
 from app.services.quality_checks import auto_score, run_checks
 from app.services.sentiment_service import MoodAnalysis, SentimentService
 from app.services.support_service import SupportDecision, decide_support
+
+logger = logging.getLogger(__name__)
 
 TITLE_MAX_LENGTH = 60
 # With linked content in the prompt, earlier AI replies in memory are cut to this length.
@@ -68,7 +71,8 @@ class PreparedTurn:
     mood: MoodAnalysis
     support: SupportDecision
     replaces: list[Message] = field(default_factory=list)   # the exchange being redone, if any
-    links: list[LinkContent] = field(default_factory=list)  # what was read from the message's links
+    files: list[LinkContent] = field(default_factory=list)  # files attached to the message (already read)
+    links: list[LinkContent] = field(default_factory=list)  # files + what was read from links, sent to the AI
 
     @property
     def link_dicts(self) -> list[dict] | None:
@@ -87,6 +91,17 @@ class ExchangeResult:
     session: ChatSession
     user_message: Message
     assistant_message: Message
+
+
+def fit(content: LinkContent, limit: int) -> LinkContent:
+    """Cut content to a smaller share of the budget (when it's sent with other files or links)."""
+    if len(content.text) <= limit:
+        return content
+    text, _ = shorten(content.text, limit)
+    note = content.note or ""
+    if "first part" not in note:
+        note = f"{note} Only the first part was read.".strip()
+    return LinkContent(content.url, content.kind, content.title, text, True, note, content.source)
 
 
 def make_title(message: str) -> str:
@@ -109,6 +124,7 @@ class ChatService:
         check_in_cooldown: int = 6,
         links: LinkReader | None = None,
         link_memory_window: int = 4,
+        content_max_chars: int = 12_000,
     ) -> None:
         self._sentiment = sentiment
         self._llm = llm
@@ -119,6 +135,7 @@ class ChatService:
         self._check_in_cooldown = check_in_cooldown
         self._links = links
         self._link_memory_window = link_memory_window
+        self._content_max_chars = content_max_chars
 
     def respond(self, message: str, history: list[ChatTurn] | None = None) -> ChatResult:
         """Stateless reply: nothing is saved."""
@@ -131,22 +148,29 @@ class ChatService:
         reply = self._llm.generate_reply(message, mood, history, support)
         return ChatResult(mood=mood, reply=reply, support_type=support.kind)
 
-    def send_message(self, session_id: str, message: str, user_id: int | None = None) -> ExchangeResult:
+    def send_message(
+        self, session_id: str, message: str, user_id: int | None = None, files: list[LinkContent] | None = None,
+    ) -> ExchangeResult:
         """Reply inside a saved chat session, using its stored history as memory.
 
         With user_id, the chat must belong to that user (otherwise: not found).
         """
-        turn = self._prepare(session_id, message, user_id)
+        turn = self._prepare(session_id, message, user_id, files=files)
         self._read_links(turn)
         try:
-            reply = self._llm.generate_reply(message, turn.mood, turn.history, turn.support, turn.link_dicts)
+            try:
+                reply = self._llm.generate_reply(message, turn.mood, turn.history, turn.support, turn.link_dicts)
+            except LLMServiceError as exc:
+                if not (exc.status_code == 413 and self._shrink(turn)):
+                    raise
+                reply = self._llm.generate_reply(message, turn.mood, turn.history, turn.support, turn.link_dicts)
         except (LLMServiceError, LLMNotConfiguredError) as exc:
             self._log_failure(exc, turn)
             raise
         return self._save(turn, reply)
 
     def stream_message(
-        self, session_id: str, message: str, user_id: int | None = None,
+        self, session_id: str, message: str, user_id: int | None = None, files: list[LinkContent] | None = None,
     ) -> Generator[MoodAnalysis | ReadingLinks | str | ExchangeResult, None, None]:
         """Like send_message, but yields as it goes:
 
@@ -157,7 +181,7 @@ class ChatService:
 
         Nothing is saved if the LLM fails part-way, so a retry is safe.
         """
-        yield from self._stream(self._prepare(session_id, message, user_id))
+        yield from self._stream(self._prepare(session_id, message, user_id, files=files))
 
     def stream_redo(
         self, session_id: str, reply_id: int, user_id: int | None = None, new_message: str | None = None,
@@ -178,16 +202,45 @@ class ChatService:
         try:
             # `yield from` passes every text piece on to our caller, and gives us
             # the generator's return value (the complete reply) at the end.
-            reply = yield from self._llm.stream_reply(
-                turn.message, turn.mood, turn.history, turn.support, turn.link_dicts,
-            )
+            reply = yield from self._stream_reply(turn)
         except (LLMServiceError, LLMNotConfiguredError) as exc:
             self._log_failure(exc, turn)
             raise
         yield self._save(turn, reply)
 
+    def _stream_reply(self, turn: PreparedTurn) -> Generator[str, None, LLMReply]:
+        """Stream the reply. If the AI service says the request is too big (413, before any
+        text was sent), halve the attached content and try once more."""
+        first_try = True
+        while True:
+            stream = self._llm.stream_reply(turn.message, turn.mood, turn.history, turn.support, turn.link_dicts)
+            try:
+                first = next(stream)          # a too-big request fails here, before any text
+            except StopIteration as done:
+                return done.value             # an empty reply
+            except LLMServiceError as exc:
+                if not (first_try and exc.status_code == 413 and self._shrink(turn)):
+                    raise
+                first_try = False
+                continue
+            yield first
+            return (yield from stream)
+
+    def _shrink(self, turn: PreparedTurn) -> bool:
+        """Halve the linked/attached content and drop most memory. False if there's nothing to cut."""
+        resent = [t for t in turn.history if t.links]
+        if not turn.links and not resent:
+            return False
+        turn.links = [fit(c, len(c.text) // 2) for c in turn.links]
+        for t in resent:
+            t.links = [fit(LinkContent.from_dict(d), len(d.get("text") or "") // 2).to_dict() for d in t.links]
+        turn.history = turn.history[-2:]
+        logger.info("Request too large for the LLM plan: retrying with half the linked content")
+        return True
+
     def _prepare(
         self, session_id: str, message: str | None, user_id: int | None, redo_of: int | None = None,
+        files: list[LinkContent] | None = None,
     ) -> PreparedTurn:
         session = self._repo.get_session(session_id, user_id)
         if session is None:
@@ -204,6 +257,8 @@ class ChatService:
             replaces, before_id = last, last[0].id
             if message is None:
                 message = last[0].content     # regenerate: same question, new answer
+            # Files attached to the message being redone stay attached (they aren't in its text).
+            files = [LinkContent.from_dict(d) for d in last[0].context or [] if d.get("source") == "file"]
 
         sent_at = utcnow()
         # Memory is loaded BEFORE saving the new message, so it holds only earlier turns.
@@ -215,13 +270,15 @@ class ChatService:
         # each message): a check-in after a low streak, or crisis support.
         earlier = self._repo.recent_messages(session_id, self._check_in_cooldown * 2 + self._check_in_streak, before_id)
         support = decide_support(message, mood, earlier, self._check_in_streak, self._check_in_cooldown)
-        return PreparedTurn(session, message, sent_at, history, mood, support, replaces)
+        return PreparedTurn(session, message, sent_at, history, mood, support, replaces, files=files or [])
 
     def _read_links(self, turn: PreparedTurn) -> None:
-        """Read the message's links, and keep the prompt small enough when content is attached."""
-        if self._links is None:
-            return
-        turn.links = self._links.read_message_links(turn.message)
+        """Read the message's links, add its files, and keep the prompt small enough."""
+        urls = find_links(turn.message, self._links.max_links) if self._links is not None else []
+        if urls or turn.files:
+            # Files and links share one text budget (the LLM plan's tokens-per-minute limit).
+            budget = self._content_max_chars // (len(urls) + len(turn.files))
+            turn.links = [fit(f, budget) for f in turn.files] + [self._links.read(url, budget) for url in urls]
         # Linked content is long: send less chat history with it (the LLM plan's
         # tokens-per-minute limit is shared by the content, the memory and the reply).
         if turn.links or any(t.links for t in turn.history):

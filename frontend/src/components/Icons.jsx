@@ -21,6 +21,9 @@ export const PencilIcon = () => (
 export const RegenerateIcon = () => (
   <svg {...base}><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
 )
+export const PaperclipIcon = () => (
+  <svg {...base}><path d="M21 11.5 12.5 20a5 5 0 0 1-7-7L14 4.5a3.5 3.5 0 0 1 5 5L10.5 18a2 2 0 0 1-3-3L15 7.5" /></svg>
+)
 export const TrashIcon = () => (
   <svg {...base}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
 )

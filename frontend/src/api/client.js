@@ -64,8 +64,28 @@ async function throwResponseError(response) {
  * onToken(text) for every piece of the reply.
  * Resolves with the `done` data ({ session, user_message, assistant_message }).
  */
-function streamMessage(id, message, handlers) {
-  return readStream(`/sessions/${seg(id)}/messages/stream`, { message }, handlers)
+// files: attached files as returned by readFile (their text is sent along with the message).
+function streamMessage(id, message, files, handlers) {
+  return readStream(`/sessions/${seg(id)}/messages/stream`, { message, files }, handlers)
+}
+
+// Send a file's raw bytes to be read; resolves with { name, kind, title, text, truncated, note, ok }.
+// It's not a form upload, so the backend needs no extra package to receive it.
+async function readFile(file) {
+  let response
+  try {
+    response = await fetch(`${BASE_URL}/files/read?filename=${encodeURIComponent(file.name)}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: file,
+    })
+  } catch {
+    throw new Error('Cannot reach the backend. Is it running on port 8000?')
+  }
+  if (response.status === 401) window.dispatchEvent(new Event(LOGGED_OUT_EVENT))
+  if (!response.ok) await throwResponseError(response)
+  return response.json()
 }
 
 /**
@@ -162,6 +182,7 @@ export const api = {
   sendMessage: (id, message) => request(`/sessions/${seg(id)}/messages`, json('POST', { message })),
   streamMessage,
   redoMessage,
+  readFile,
 
   // Mood analytics dashboard (Phase 6). days = 0 means all time.
   dashboard: ({ days, sessionId }) => {

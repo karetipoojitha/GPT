@@ -187,7 +187,7 @@ function App({ user, onLogout }) {
                 <>
                   {/* The mood arrives first, before the reply: show its badge straight away. */}
                   <Message
-                    message={{ role: 'user', content: chat.showPending.text, ...chat.showPending.mood }}
+                    message={{ role: 'user', content: chat.showPending.text, sources: chat.showPending.sources, ...chat.showPending.mood }}
                     pending={!chat.showPending.mood}
                   />
                   {chat.showPending.reply ? (

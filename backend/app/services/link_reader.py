@@ -47,12 +47,13 @@ class LinkContent:
     """What was read from one link. Saved with the message (JSON), so follow-up
     questions can use it and the UI can list the sources."""
 
-    url: str
-    kind: str                     # "web" | "youtube" | "pdf" | "text"
+    url: str                      # the link, or the file name for an attached file
+    kind: str                     # "web" | "youtube" | "pdf" | "text" | "docx" | "csv"
     title: str | None = None
     text: str = ""
     truncated: bool = False       # only the start was kept
     note: str | None = None       # a problem or caveat to pass on to the user
+    source: str = "link"          # "link" (read from a URL) or "file" (attached by the user)
 
     @property
     def ok(self) -> bool:
@@ -64,7 +65,8 @@ class LinkContent:
     @classmethod
     def from_dict(cls, data: dict) -> LinkContent:
         return cls(**{k: data.get(k) for k in ("url", "kind", "title", "note")},
-                   text=data.get("text") or "", truncated=bool(data.get("truncated")))
+                   text=data.get("text") or "", truncated=bool(data.get("truncated")),
+                   source=data.get("source") or "link")
 
 
 class LinkError(Exception):
@@ -347,7 +349,10 @@ def pdf_to_text(data: bytes, limit: int) -> tuple[str | None, str, str | None]:
 
     text = "\n\n".join(p.strip() for p in parts if p.strip())
     if not text:
-        raise LinkError("This PDF has no selectable text (it's probably scanned images), so it can't be read.")
+        raise LinkError(
+            "This PDF contains only pictures of text, not text itself (for example a scan, a photo, or a "
+            "screenshot saved with \"Print to PDF\"), so there is nothing MoodGPT can read in it."
+        )
     note = f"Read pages 1–{read} of {len(pages)}." if read < len(pages) else None
     return title, text, note
 

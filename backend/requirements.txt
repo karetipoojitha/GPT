@@ -29,6 +29,7 @@ numpy>=1.26
 beautifulsoup4>=4.12           # pulls the readable text out of web pages
 pypdf>=5.0                     # reads PDF text
 youtube-transcript-api>=1.2    # YouTube captions
+defusedxml>=0.7                # safe XML parsing for Word (.docx) files (also installed by the line above)
 
 # ---------- Utilities ----------
 python-dotenv>=1.0

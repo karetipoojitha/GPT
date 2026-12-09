@@ -78,6 +78,20 @@ keeping conversation history, visualising sentiment trends, and monitoring LLM q
   redirect is checked too, only ports 80/443, downloads stop at 5 MB and after 10 seconds. The linked
   content is marked as data for the AI, which is told never to follow instructions written in it.
 
+**Attached files: PDF, Word, text, CSV**
+- Click 📎 in the message box (or drop files on it) to attach up to 2 files: `.pdf`, `.docx`, `.txt`,
+  `.md`, `.csv`, `.tsv`, `.json`, `.log`, up to 10 MB each. Each file is read straight away and shows a
+  chip: ✓, "partly read" (only the start fits), or "can't be read" with the reason (hover to see it),
+  e.g. a scanned PDF or an old `.doc`.
+- Ask anything about it, or just send: the question defaults to "Explain what this file contains."
+  Files and links in one message share the same text budget. Follow-up questions, regenerate and
+  edit all keep the file.
+- Word files are read with Python's own `zipfile` and XML tools (headings, lists and tables kept),
+  parsed with `defusedxml` so a crafted file can't use XML tricks. No file is stored on its own: the
+  text is saved with the message it was sent with.
+- If the AI service still says a request is too big (HTTP 413), MoodGPT halves the attached content
+  and tries once more before giving up.
+
 **Daily mood check-in** (optional, under **Account**)
 - Pick a time (your local time). Each day, the first time you open MoodGPT after it, a new chat
   "Daily check-in · 9 Dec" is waiting, where MoodGPT asks how your day was. If you're on the empty
@@ -345,6 +359,7 @@ cookie except `health`, `auth/status`, `auth/setup` and `auth/login`. 🔒 = adm
 | POST | `/api/sessions/{id}/messages` | `{"message": "..."}` → mood analysis + mood-aware reply, both saved |
 | POST | `/api/sessions/{id}/messages/stream` | Same body and result, streamed as Server-Sent Events: `mood`, then many `token` (`{"text"}`), then `done` (same data as above) or `error` (`{"detail", "status"}`). The chat UI uses this one |
 | POST | `/api/sessions/{id}/messages/{reply_id}/redo/stream` | `{}` regenerates the latest reply; `{"message": "..."}` edits the latest message and resends it. Streamed like the endpoint above. 409 if `reply_id` isn't the chat's latest reply |
+| POST | `/api/files/read?filename=report.pdf` | Body: the file's raw bytes. Returns its text: `{name, kind, title, text, truncated, note, ok}`. Send that back in `files` with `/messages/stream` (`{"message": "...", "files": [...]}`, at most 2) |
 | GET / PUT | `/api/checkin/settings` | Your daily check-in time: `{"time": "21:00"}`, or `{"time": null}` for off |
 | POST | `/api/checkin/today?tz_offset=-330` | Creates today's check-in chat if it's due; returns `{"session": ...}` or `{"session": null}`. `tz_offset` is the browser's `getTimezoneOffset()` |
 | PUT | `/api/messages/{id}/feedback` | `{"rating": 1 \| -1, "comment": "..."}` 👍/👎 on a reply |

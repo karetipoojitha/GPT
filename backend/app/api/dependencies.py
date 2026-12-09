@@ -114,5 +114,5 @@ def get_session_chat_service(
     return ChatService(
         sentiment, llm, repository=repo, memory=memory, monitoring=monitoring,
         check_in_streak=settings.check_in_streak, check_in_cooldown=settings.check_in_cooldown,
-        links=links, link_memory_window=settings.link_memory_window,
+        links=links, link_memory_window=settings.link_memory_window, content_max_chars=settings.link_max_chars,
     )
