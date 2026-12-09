@@ -64,6 +64,20 @@ keeping conversation history, visualising sentiment trends, and monitoring LLM q
 - If a message mentions suicide or self-harm, the reply responds with care and a helpline card
   appears under it, added by the app itself.
 
+**Links: web pages, PDFs and YouTube**
+- Paste a link in a message and ask about it ("explain what this contains", "summarise it", "what
+  does it say about X?"). MoodGPT reads the page's text, the PDF's text, or the YouTube video's
+  captions, and answers from them, saying what it based the answer on.
+- While it reads, the reply shows "Reading the link…". The links read are listed under your message;
+  "partly read" or "couldn't read" means only the start was read, or why it failed (hover for details).
+- Follow-up questions in the same chat use the content too, without pasting the link again.
+- Limits: about 12,000 characters per message (≈ a 15-minute video, or the first pages of a long
+  article or PDF), at most 2 links per message. Pages that need a login, pages that only show text
+  through JavaScript, scanned PDFs, and videos without captions can't be read (MoodGPT says so).
+- Safety: links to private or local network addresses (your router, `localhost`...) are refused, every
+  redirect is checked too, only ports 80/443, downloads stop at 5 MB and after 10 seconds. The linked
+  content is marked as data for the AI, which is told never to follow instructions written in it.
+
 **Daily mood check-in** (optional, under **Account**)
 - Pick a time (your local time). Each day, the first time you open MoodGPT after it, a new chat
   "Daily check-in · 9 Dec" is waiting, where MoodGPT asks how your day was. If you're on the empty
@@ -440,6 +454,11 @@ last few messages of the chat before each reply:
 
 ## Known limitations
 
+- **Reading links.** A website's address is checked before it's opened, but a site that changes its
+  address between that check and the download ("DNS rebinding") could in theory slip past; fine on a
+  personal computer, worth a proper outbound proxy before running MoodGPT for others. YouTube captions
+  come through an unofficial route that YouTube sometimes changes; if they stop loading, update the
+  `youtube-transcript-api` package.
 - **Closing the page mid-reply.** If the page is closed or reloaded while a reply is still
   streaming, the backend stops writing it and nothing from that exchange is saved, so send the
   message again. Switching to another chat is fine: the reply finishes and is saved in its own chat.

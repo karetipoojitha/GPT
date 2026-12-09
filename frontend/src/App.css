@@ -1377,3 +1377,48 @@ label .hint {
     bottom: 12px;
   }
 }
+
+/* ---------- Links read for a message ---------- */
+.typing {
+  align-items: center;
+}
+.typing-status {
+  margin-left: 8px;
+  font-size: 13px;
+  font-style: normal;
+  color: var(--muted);
+}
+.sources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+}
+.source a {
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 320px;
+}
+.source-note {
+  color: var(--frustrated);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.source.failed .source-note {
+  color: var(--danger);
+}

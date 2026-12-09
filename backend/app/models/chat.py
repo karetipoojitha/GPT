@@ -59,6 +59,9 @@ class Message(Base):
     emotion_confidence: Mapped[float | None] = mapped_column(Float)
     emotion_scores: Mapped[dict | None] = mapped_column(JSON)
     top_raw_emotions: Mapped[list | None] = mapped_column(JSON)
+    # What was read from the links in this message (link_reader.LinkContent dicts), so
+    # follow-up questions can use it and the UI can list the sources.
+    context: Mapped[list | None] = mapped_column(JSON)
 
     # ---- LLM metrics (assistant messages only) ----
     latency_ms: Mapped[int | None] = mapped_column(Integer)

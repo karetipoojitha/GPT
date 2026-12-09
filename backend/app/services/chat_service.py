@@ -18,6 +18,9 @@ first, then the reply's text as the model writes it, then the saved exchange.
 Both versions share _prepare() (everything before the LLM) and _save()
 (everything after it), so they can't drift apart.
 
+Links in a message (web pages, PDFs, YouTube) are read by link_reader after the
+mood is known; their text goes to the LLM with the message and is saved with it.
+
 stream_redo() redoes the chat's latest exchange: the same message again
 (regenerate) or a corrected one (edit and resend). The old exchange is only
 deleted when the new one is saved, in the same transaction.
@@ -35,6 +38,7 @@ from app.db.repositories import ChatRepository
 from app.models.chat import DEFAULT_TITLE, ChatSession, Message
 from app.models.monitoring import Evaluation, LLMCall
 from app.services.evaluation_service import error_call
+from app.services.link_reader import LinkContent, LinkReader, find_links, shorten, strip_links
 from app.services.llm_service import ChatTurn, LLMReply, LLMService
 from app.services.memory_service import MemoryService
 from app.services.quality_checks import auto_score, run_checks
@@ -42,6 +46,8 @@ from app.services.sentiment_service import MoodAnalysis, SentimentService
 from app.services.support_service import SupportDecision, decide_support
 
 TITLE_MAX_LENGTH = 60
+# With linked content in the prompt, earlier AI replies in memory are cut to this length.
+LINK_MEMORY_REPLY_CHARS = 1_500
 
 
 @dataclass
@@ -62,6 +68,18 @@ class PreparedTurn:
     mood: MoodAnalysis
     support: SupportDecision
     replaces: list[Message] = field(default_factory=list)   # the exchange being redone, if any
+    links: list[LinkContent] = field(default_factory=list)  # what was read from the message's links
+
+    @property
+    def link_dicts(self) -> list[dict] | None:
+        return [link.to_dict() for link in self.links] or None
+
+
+@dataclass
+class ReadingLinks:
+    """Streamed while the message's links are being read (it can take a few seconds)."""
+
+    count: int
 
 
 @dataclass
@@ -89,6 +107,8 @@ class ChatService:
         monitoring: MonitoringRepository | None = None,
         check_in_streak: int = 3,
         check_in_cooldown: int = 6,
+        links: LinkReader | None = None,
+        link_memory_window: int = 4,
     ) -> None:
         self._sentiment = sentiment
         self._llm = llm
@@ -97,6 +117,8 @@ class ChatService:
         self._monitoring = monitoring
         self._check_in_streak = check_in_streak
         self._check_in_cooldown = check_in_cooldown
+        self._links = links
+        self._link_memory_window = link_memory_window
 
     def respond(self, message: str, history: list[ChatTurn] | None = None) -> ChatResult:
         """Stateless reply: nothing is saved."""
@@ -115,8 +137,9 @@ class ChatService:
         With user_id, the chat must belong to that user (otherwise: not found).
         """
         turn = self._prepare(session_id, message, user_id)
+        self._read_links(turn)
         try:
-            reply = self._llm.generate_reply(message, turn.mood, turn.history, turn.support)
+            reply = self._llm.generate_reply(message, turn.mood, turn.history, turn.support, turn.link_dicts)
         except (LLMServiceError, LLMNotConfiguredError) as exc:
             self._log_failure(exc, turn)
             raise
@@ -124,12 +147,13 @@ class ChatService:
 
     def stream_message(
         self, session_id: str, message: str, user_id: int | None = None,
-    ) -> Generator[MoodAnalysis | str | ExchangeResult, None, None]:
+    ) -> Generator[MoodAnalysis | ReadingLinks | str | ExchangeResult, None, None]:
         """Like send_message, but yields as it goes:
 
             1. the MoodAnalysis of the message (as soon as the models are done)
-            2. pieces of reply text (str), as the LLM writes them
-            3. the ExchangeResult, once the exchange is saved
+            2. ReadingLinks, if the message has links (they're read before the reply starts)
+            3. pieces of reply text (str), as the LLM writes them
+            4. the ExchangeResult, once the exchange is saved
 
         Nothing is saved if the LLM fails part-way, so a retry is safe.
         """
@@ -137,7 +161,7 @@ class ChatService:
 
     def stream_redo(
         self, session_id: str, reply_id: int, user_id: int | None = None, new_message: str | None = None,
-    ) -> Generator[MoodAnalysis | str | ExchangeResult, None, None]:
+    ) -> Generator[MoodAnalysis | ReadingLinks | str | ExchangeResult, None, None]:
         """Redo the latest exchange, streamed like stream_message.
 
         reply_id is the reply being replaced; it must still be the chat's last message
@@ -146,12 +170,17 @@ class ChatService:
         """
         yield from self._stream(self._prepare(session_id, new_message, user_id, redo_of=reply_id))
 
-    def _stream(self, turn: PreparedTurn) -> Generator[MoodAnalysis | str | ExchangeResult, None, None]:
+    def _stream(self, turn: PreparedTurn) -> Generator[MoodAnalysis | ReadingLinks | str | ExchangeResult, None, None]:
         yield turn.mood
+        if self._links is not None and (urls := find_links(turn.message, self._links.max_links)):
+            yield ReadingLinks(len(urls))
+        self._read_links(turn)
         try:
             # `yield from` passes every text piece on to our caller, and gives us
             # the generator's return value (the complete reply) at the end.
-            reply = yield from self._llm.stream_reply(turn.message, turn.mood, turn.history, turn.support)
+            reply = yield from self._llm.stream_reply(
+                turn.message, turn.mood, turn.history, turn.support, turn.link_dicts,
+            )
         except (LLMServiceError, LLMNotConfiguredError) as exc:
             self._log_failure(exc, turn)
             raise
@@ -180,12 +209,29 @@ class ChatService:
         # Memory is loaded BEFORE saving the new message, so it holds only earlier turns.
         history = self._memory.get_history(session_id, before_id)
 
-        mood = self._sentiment.analyze(message)
+        # Links say nothing about how the user feels, so the models only see the words.
+        mood = self._sentiment.analyze(strip_links(message) or message)
         # Look at how the user has felt over the last few messages (moods are saved with
         # each message): a check-in after a low streak, or crisis support.
         earlier = self._repo.recent_messages(session_id, self._check_in_cooldown * 2 + self._check_in_streak, before_id)
         support = decide_support(message, mood, earlier, self._check_in_streak, self._check_in_cooldown)
         return PreparedTurn(session, message, sent_at, history, mood, support, replaces)
+
+    def _read_links(self, turn: PreparedTurn) -> None:
+        """Read the message's links, and keep the prompt small enough when content is attached."""
+        if self._links is None:
+            return
+        turn.links = self._links.read_message_links(turn.message)
+        # Linked content is long: send less chat history with it (the LLM plan's
+        # tokens-per-minute limit is shared by the content, the memory and the reply).
+        if turn.links or any(t.links for t in turn.history):
+            window = self._link_memory_window
+            # Earlier AI replies are kept short: their gist is enough as memory, and a long
+            # explanation of a video could otherwise use up the token budget by itself.
+            turn.history = [
+                ChatTurn(t.role, shorten(t.content, LINK_MEMORY_REPLY_CHARS)[0], t.links) if t.role == "assistant" else t
+                for t in (turn.history[-window:] if window else [])
+            ]
 
     def _log_failure(self, exc: Exception, turn: PreparedTurn) -> None:
         if self._monitoring is not None:
@@ -196,7 +242,7 @@ class ChatService:
         session_id = session.id
         # Only saved after the LLM succeeds: a failed attempt leaves no
         # half-finished exchange, and the user can simply retry.
-        user_msg = Message(role="user", content=message, created_at=turn.sent_at, **asdict(mood))
+        user_msg = Message(role="user", content=message, created_at=turn.sent_at, context=turn.link_dicts, **asdict(mood))
         assistant_msg = Message(
             role="assistant",
             content=reply.content,

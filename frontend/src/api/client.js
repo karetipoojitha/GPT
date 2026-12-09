@@ -60,7 +60,8 @@ async function throwResponseError(response) {
  *     data: {"text": "Hel"}
  *     (blank line)
  *
- * onMood(analysis) is called once, onToken(text) for every piece of the reply.
+ * onMood(analysis) is called once, onStatus(text) while links are read ("Reading the link…"),
+ * onToken(text) for every piece of the reply.
  * Resolves with the `done` data ({ session, user_message, assistant_message }).
  */
 function streamMessage(id, message, handlers) {
@@ -76,7 +77,7 @@ function redoMessage(id, replyId, message, handlers) {
   return readStream(`/sessions/${seg(id)}/messages/${seg(replyId)}/redo/stream`, body, handlers)
 }
 
-async function readStream(path, body, { onMood, onToken } = {}) {
+async function readStream(path, body, { onMood, onStatus, onToken } = {}) {
   let response
   try {
     response = await fetch(`${BASE_URL}${path}`, {
@@ -110,6 +111,7 @@ async function readStream(path, body, { onMood, onToken } = {}) {
     for (const block of blocks) {
       const { event, data } = parseEvent(block)
       if (event === 'mood') onMood?.(data)
+      else if (event === 'status') onStatus?.(data.text)
       else if (event === 'token') onToken?.(data.text)
       else if (event === 'done') return data
       else if (event === 'error') throw httpError(data.detail, data.status)

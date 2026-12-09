@@ -25,7 +25,7 @@ from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 from app.core.config import Settings
 from app.core.exceptions import LLMNotConfiguredError, LLMServiceError
-from app.services.prompts import build_system_prompt
+from app.services.prompts import build_system_prompt, render_links
 from app.services.support_service import SupportDecision
 from app.services.sentiment_service import MoodAnalysis
 
@@ -46,6 +46,7 @@ class ChatTurn:
 
     role: str      # "user" | "assistant"
     content: str
+    links: list[dict] | None = None   # content read from links in this message (user turns)
 
 
 @dataclass
@@ -139,6 +140,12 @@ def _safe_error(exc: Exception) -> LLMServiceError:
     if isinstance(exc, openai.BadRequestError):
         # Includes Azure content-filter rejections.
         return LLMServiceError("The AI service could not process this message (it may have been blocked by the content filter).", 400)
+    if isinstance(exc, openai.APIStatusError) and exc.status_code == 413:
+        # Groq answers 413 when one request is bigger than the plan's tokens-per-minute limit.
+        return LLMServiceError(
+            "This message (with any linked content) is too long for the AI service's limit. "
+            "Try asking about one link at a time, or set a smaller LINK_MAX_CHARS in backend/.env.", 413,
+        )
     if isinstance(exc, openai.APIConnectionError):
         return LLMServiceError("Could not reach the AI service. Check the endpoint and network connection.", 502)
     return LLMServiceError("The AI service failed to generate a reply.", 502)
@@ -163,8 +170,9 @@ class LLMService:
         mood: MoodAnalysis,
         history: list[ChatTurn] | None = None,
         support: SupportDecision | None = None,
+        links: list[dict] | None = None,
     ) -> LLMReply:
-        reply = self._invoke(PROMPT, _reply_inputs(message, mood, history, support))
+        reply = self._invoke(PROMPT, _reply_inputs(message, mood, history, support, links))
         _log_reply(mood, support, reply)
         return reply
 
@@ -174,6 +182,7 @@ class LLMService:
         mood: MoodAnalysis,
         history: list[ChatTurn] | None = None,
         support: SupportDecision | None = None,
+        links: list[dict] | None = None,
     ) -> Generator[str, None, LLMReply]:
         """Like generate_reply, but yields the reply's text piece by piece.
 
@@ -181,7 +190,7 @@ class LLMService:
         `return` value is the complete LLMReply (the full text plus metrics), which
         the caller gets with `reply = yield from llm.stream_reply(...)`.
         """
-        reply = yield from self._stream(PROMPT, _reply_inputs(message, mood, history, support))
+        reply = yield from self._stream(PROMPT, _reply_inputs(message, mood, history, support, links))
         _log_reply(mood, support, reply)
         return reply
 
@@ -231,13 +240,32 @@ class LLMService:
 
 def _reply_inputs(
     message: str, mood: MoodAnalysis, history: list[ChatTurn] | None, support: SupportDecision | None,
+    links: list[dict] | None = None,
 ) -> dict:
-    """Fill the chat prompt's slots: mood-aware instructions, memory, the new message."""
+    """Fill the chat prompt's slots: mood-aware instructions, memory, the new message.
+
+    Content read from links is added after the message it came with. When the new
+    message has no links, the most recent linked content still in memory is sent
+    again, so follow-up questions ("what does it say about recall?") work. Only the
+    most recent one, to stay within the LLM plan's token limit.
+    """
+    history = history or []
+    turns = to_langchain_messages(history)
+    if links:
+        message = f"{message}{LINKS_SEPARATOR}{render_links(links)}"
+    else:
+        for i in range(len(history) - 1, -1, -1):
+            if history[i].links:
+                turns[i] = HumanMessage(content=f"{history[i].content}{LINKS_SEPARATOR}{render_links(history[i].links)}")
+                break
     return {
-        "system_prompt": build_system_prompt(mood, support),
-        "history": to_langchain_messages(history or []),
+        "system_prompt": build_system_prompt(mood, support, has_links=bool(links) or any(t.links for t in history)),
+        "history": turns,
         "message": message,
     }
+
+
+LINKS_SEPARATOR = chr(10) * 2   # a blank line between the message and its linked content
 
 
 def _log_reply(mood: MoodAnalysis, support: SupportDecision | None, reply: LLMReply) -> None:

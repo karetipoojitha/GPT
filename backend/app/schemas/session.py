@@ -42,6 +42,17 @@ class SessionOut(BaseModel):
     message_count: int = 0
 
 
+class SourceOut(BaseModel):
+    """A link read for a message (its text isn't sent to the browser)."""
+
+    url: str
+    kind: str                 # "web" | "youtube" | "pdf" | "text"
+    title: str | None = None
+    ok: bool = False          # some content could be read
+    truncated: bool = False   # only the first part was read
+    note: str | None = None   # a problem or caveat, in plain words
+
+
 class MessageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -65,6 +76,8 @@ class MessageOut(BaseModel):
     model: str | None = None
     rating: int | None = None  # the user's 👍 (1) / 👎 (-1), Phase 7
     support_type: str | None = None  # "check_in" | "crisis" (mood check-ins & support)
+    # Links read for this user message; built from the stored `context`.
+    sources: list[SourceOut] | None = Field(default=None, validation_alias="context")
 
 
 class SessionDetail(SessionOut):

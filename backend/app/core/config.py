@@ -83,6 +83,18 @@ class Settings(BaseSettings):
     # ...but at most once per this many replies, so it never nags.
     check_in_cooldown: int = Field(default=6, ge=1, le=50)
 
+    # ---------- Reading links (web pages, PDFs, YouTube) ----------
+    link_reader_enabled: bool = True
+    # Characters of linked content sent to the AI (shared between the links in one
+    # message). ~4 characters = 1 token; the free Groq plan allows 8,000 tokens per
+    # minute, and each reply reserves LLM_MAX_TOKENS of that.
+    link_max_chars: int = Field(default=12_000, ge=1_000, le=200_000)
+    link_max_per_message: int = Field(default=2, ge=1, le=5)
+    link_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+    link_max_bytes: int = Field(default=5_000_000, ge=100_000, le=50_000_000)
+    # With linked content in the prompt, only this many earlier messages are sent as memory.
+    link_memory_window: int = Field(default=4, ge=0, le=100)
+
     # ---------- Login ----------
     # How long you stay logged in on a browser.
     session_days: int = Field(default=7, ge=1, le=365)

@@ -227,6 +227,38 @@ function EditBox({ initial, onSave, onCancel }) {
   )
 }
 
+const SOURCE_ICONS = { youtube: '▶', pdf: '📄', text: '📄', web: '🔗' }
+
+function hostOf(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
+
+// The links MoodGPT read for this message, with a warning when one couldn't be read
+// completely. The reason is in the tooltip and in the reply itself.
+function Sources({ sources }) {
+  if (!sources?.length) return null
+  return (
+    <ul className="sources" aria-label="Links read">
+      {sources.map((s) => {
+        const problem = !s.ok || s.truncated
+        return (
+          <li key={s.url} className={`source${s.ok ? '' : ' failed'}`} title={s.note ?? 'Read in full'}>
+            <span aria-hidden="true">{SOURCE_ICONS[s.kind] ?? '🔗'}</span>
+            <a href={s.url} target="_blank" rel="noreferrer">{s.title || hostOf(s.url)}</a>
+            {problem && (
+              <span className="source-note">{s.ok ? 'partly read' : "couldn't read"}</span>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 function UserMessage({ message, pending, onEdit }) {
   const [editing, setEditing] = useState(false)
   if (editing && onEdit) {
@@ -246,6 +278,7 @@ function UserMessage({ message, pending, onEdit }) {
   return (
     <div className={`msg user${pending ? ' pending' : ''}`}>
       <div className="bubble">{message.content}</div>
+      <Sources sources={message.sources} />
       <div className="user-meta">
         {onEdit && (
           <button className="icon-btn" onClick={() => setEditing(true)} aria-label="Edit message" title="Edit and resend">
@@ -299,12 +332,14 @@ export default function Message({ message, pending = false, streaming = false, r
   )
 }
 
-export function TypingIndicator() {
+// status: what's happening before the reply starts, e.g. "Reading the link…".
+export function TypingIndicator({ status = null }) {
   return (
     <div className="msg assistant">
       <div className="avatar" aria-hidden="true">M</div>
-      <div className="typing" role="status" aria-label="MoodGPT is replying">
+      <div className="typing" role="status" aria-label={status ?? 'MoodGPT is replying'}>
         <span /><span /><span />
+        {status && <em className="typing-status">{status}</em>}
       </div>
     </div>
   )

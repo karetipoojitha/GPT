@@ -18,4 +18,4 @@ class MemoryService:
     def get_history(self, session_id: str, before_id: int | None = None) -> list[ChatTurn]:
         """The last `window` messages of a session, oldest first (only those before before_id, if given)."""
         messages = self._repo.recent_messages(session_id, self._window, before_id)
-        return [ChatTurn(role=m.role, content=m.content) for m in messages]
+        return [ChatTurn(role=m.role, content=m.content, links=m.context) for m in messages]

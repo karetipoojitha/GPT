@@ -24,6 +24,12 @@ huggingface-hub>=0.24          # downloads models from the Hugging Face Hub
 onnxruntime>=1.18              # runs the ONNX models (Microsoft-signed; replaces PyTorch)
 numpy>=1.26
 
+# ---------- Reading links (web pages, PDFs, YouTube) ----------
+# All plain Python (no DLLs), so Smart App Control doesn't block them.
+beautifulsoup4>=4.12           # pulls the readable text out of web pages
+pypdf>=5.0                     # reads PDF text
+youtube-transcript-api>=1.2    # YouTube captions
+
 # ---------- Utilities ----------
 python-dotenv>=1.0
 

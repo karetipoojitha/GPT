@@ -193,7 +193,7 @@ function App({ user, onLogout }) {
                   {chat.showPending.reply ? (
                     <Message message={{ role: 'assistant', content: chat.showPending.reply }} streaming />
                   ) : (
-                    <TypingIndicator />
+                    <TypingIndicator status={chat.showPending.status} />
                   )}
                 </>
               )}

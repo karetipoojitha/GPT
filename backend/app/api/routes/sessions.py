@@ -20,7 +20,8 @@ keeps the response open and writes one event at a time:
     data: {"text": "Hello"}
     <blank line>
 
-The events, in order: `mood` (the message's analysis), many `token`s (pieces of
+The events, in order: `mood` (the message's analysis), `status` (only while links
+in the message are being read, e.g. "Reading the link…"), many `token`s (pieces of
 the reply), then `done` (the saved messages, same shape as the normal endpoint)
 or `error` (a safe message and an HTTP-style status, if the AI call failed).
 """
@@ -48,7 +49,7 @@ from app.schemas.session import (
     SessionOut,
     SessionUpdate,
 )
-from app.services.chat_service import ChatService, ExchangeResult
+from app.services.chat_service import ChatService, ExchangeResult, ReadingLinks
 
 logger = logging.getLogger(__name__)
 
@@ -157,6 +158,9 @@ def _stream_response(events: Iterator, repo: ChatRepository) -> StreamingRespons
             for item in events:
                 if isinstance(item, str):
                     yield _sse("token", {"text": item})
+                elif isinstance(item, ReadingLinks):
+                    text = "Reading the link…" if item.count == 1 else f"Reading {item.count} links…"
+                    yield _sse("status", {"text": text})
                 elif isinstance(item, ExchangeResult):
                     yield _sse("done", _exchange_out(item, repo).model_dump(mode="json"))
         except Exception as exc:  # noqa: BLE001  (every failure must reach the browser as an event)

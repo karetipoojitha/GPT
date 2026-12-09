@@ -77,6 +77,7 @@ export function useChat({ activeId, setActiveId, upsertSession }) {
         }
         const handlers = {
           onMood: (mood) => update({ mood }),
+          onStatus: (status) => update({ status }),
           onToken: (piece) => {
             replyText += piece
             // Pieces can arrive faster than the screen redraws. Collect them and
