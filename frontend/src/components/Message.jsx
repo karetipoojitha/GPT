@@ -1,0 +1,223 @@
+import { useState } from 'react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import { api } from '../api/client'
+import { CheckIcon, CopyIcon, ThumbDownIcon, ThumbUpIcon } from './Icons'
+import MoodBadge from './MoodBadge'
+import { moodOf } from '../mood'
+
+function CopyButton({ text }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      /* clipboard blocked: nothing to do */
+    }
+  }
+  return (
+    <button className="icon-btn" onClick={copy} aria-label="Copy reply" title={copied ? 'Copied' : 'Copy'}>
+      {copied ? <CheckIcon /> : <CopyIcon />}
+    </button>
+  )
+}
+
+// 👍 / 👎 on a reply (Phase 7). Clicking the same thumb again removes it.
+// After 👎 an optional box asks what went wrong; the comment shows on the Monitoring page.
+function Feedback({ message }) {
+  const [rating, setRating] = useState(message.rating ?? null)
+  const [asking, setAsking] = useState(false)
+  const [comment, setComment] = useState('')
+  const [status, setStatus] = useState(null) // null | 'thanks' | 'error'
+  const [saving, setSaving] = useState(false) // blocks a second click until the first is saved
+  if (message.id == null) return null
+
+  const rate = async (value) => {
+    if (saving) return
+    setSaving(true)
+    const before = rating
+    const next = rating === value ? null : value
+    setRating(next) // update the button straight away, undo if saving fails
+    setAsking(next === -1)
+    setStatus(null)
+    try {
+      if (next === null) await api.clearFeedback(message.id)
+      else await api.setFeedback(message.id, next)
+      if (next === 1) setStatus('thanks')
+    } catch {
+      setRating(before)
+      setAsking(false)
+      setStatus('error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const sendComment = async (e) => {
+    e.preventDefault()
+    try {
+      await api.setFeedback(message.id, -1, comment)
+      setAsking(false)
+      setComment('')
+      setStatus('thanks')
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  return (
+    <>
+      <button className="icon-btn" onClick={() => rate(1)} aria-pressed={rating === 1} disabled={saving}
+        aria-label="Good reply" title="Good reply">
+        <ThumbUpIcon />
+      </button>
+      <button className="icon-btn" onClick={() => rate(-1)} aria-pressed={rating === -1} disabled={saving}
+        aria-label="Bad reply" title="Bad reply">
+        <ThumbDownIcon />
+      </button>
+      {status === 'thanks' && <span className="sub">Thanks for the feedback</span>}
+      {status === 'error' && <span className="sub error-text">Couldn't save feedback</span>}
+      {asking && (
+        <form className="feedback-form" onSubmit={sendComment}>
+          <input
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            maxLength={1000}
+            placeholder="What went wrong? (optional)"
+            aria-label="What went wrong with this reply"
+            autoFocus
+          />
+          <button type="submit" disabled={!comment.trim()}>Send</button>
+          <button type="button" onClick={() => setAsking(false)}>Skip</button>
+        </form>
+      )}
+    </>
+  )
+}
+
+// Links in replies open in a new tab, so the chat stays open.
+// Code blocks (only sent when the user asks for code) are shown formatted, with their own Copy button.
+const markdownComponents = {
+  a: (props) => <a {...props} target="_blank" rel="noreferrer" />,
+  pre: CodeBlock,
+}
+
+function CodeBlock({ children, node: _node, ...props }) {
+  const [copied, setCopied] = useState(false)
+  // children is the <code> element; its text is the code itself.
+  const code = String(children?.props?.children ?? '').replace(/\n$/, '')
+  const language = /language-(\w+)/.exec(children?.props?.className ?? '')?.[1]
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      /* clipboard blocked: nothing to do */
+    }
+  }
+  return (
+    <div className="code-block">
+      <div className="code-head">
+        <span>{language ?? 'code'}</span>
+        <button onClick={copy} aria-label="Copy code">{copied ? 'Copied' : 'Copy code'}</button>
+      </div>
+      <pre {...props}>{children}</pre>
+    </div>
+  )
+}
+
+// "1.7 s · 813 tokens" plus the tone that was chosen for the user's mood.
+// Shown under any reply to a message that mentions suicide or self-harm (support_type "crisis").
+// The app adds this itself, so the numbers are always there, whatever the AI wrote.
+// Check these numbers now and then: helplines change.
+const HELPLINES = [
+  { name: 'Tele-MANAS (India, free, 24/7)', number: '14416', alt: '1-800-891-4416' },
+  { name: 'Emergency (India)', number: '112' },
+]
+
+function SupportCard() {
+  return (
+    <aside className="support-card" role="note" aria-label="Support and helplines">
+      <p className="support-title">💙 You don't have to go through this alone</p>
+      <p>If you're thinking about hurting yourself, please reach out to someone right now. Talking helps.</p>
+      <ul>
+        {HELPLINES.map((h) => (
+          <li key={h.number}>
+            {h.name}: <a href={`tel:${h.number}`}>{h.number}</a>
+            {h.alt && <> or <a href={`tel:${h.alt.replaceAll('-', '')}`}>{h.alt}</a></>}
+          </li>
+        ))}
+        <li>
+          Outside India: find a free helpline at{' '}
+          <a href="https://findahelpline.com" target="_blank" rel="noreferrer">findahelpline.com</a>
+        </li>
+      </ul>
+      <p className="sub">If you're in immediate danger, call your local emergency number.</p>
+    </aside>
+  )
+}
+
+function ReplyMeta({ message, replyTo }) {
+  const parts = []
+  if (message.latency_ms != null) parts.push(`${(message.latency_ms / 1000).toFixed(1)} s`)
+  if (message.total_tokens != null) {
+    const split = message.prompt_tokens != null ? ` (${message.prompt_tokens} in, ${message.completion_tokens} out)` : ''
+    parts.push(`${message.total_tokens} tokens${split}`)
+  }
+  const title = message.model ? `Model: ${message.model}` : undefined
+  return (
+    <span className="reply-meta" title={title}>
+      {replyTo?.emotion && <span className="tone">Tone: {moodOf(replyTo.emotion).tone}</span>}
+      {message.support_type === 'check_in' && (
+        <span className="check-in" title="You've seemed to be having a hard time for a few messages, so MoodGPT checked in on you.">
+          💙 Check-in
+        </span>
+      )}
+      {parts.length > 0 && <span>{parts.join(' · ')}</span>}
+    </span>
+  )
+}
+
+export default function Message({ message, pending = false, replyTo = null }) {
+  if (message.role === 'user') {
+    return (
+      <div className={`msg user${pending ? ' pending' : ''}`}>
+        <div className="bubble">{message.content}</div>
+        {pending ? <span className="sub">Reading your mood…</span> : <MoodBadge message={message} />}
+      </div>
+    )
+  }
+  return (
+    <div className="msg assistant">
+      <div className="avatar" aria-hidden="true">M</div>
+      <div className="assistant-body">
+        <div className="markdown">
+          {/* react-markdown builds React elements, never raw HTML, so replies can't inject scripts. */}
+          <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+            {message.content}
+          </ReactMarkdown>
+        </div>
+        {message.support_type === 'crisis' && <SupportCard />}
+        <div className="msg-actions">
+          <CopyButton text={message.content} />
+          <Feedback message={message} />
+          <ReplyMeta message={message} replyTo={replyTo} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function TypingIndicator() {
+  return (
+    <div className="msg assistant">
+      <div className="avatar" aria-hidden="true">M</div>
+      <div className="typing" role="status" aria-label="MoodGPT is replying">
+        <span /><span /><span />
+      </div>
+    </div>
+  )
+}

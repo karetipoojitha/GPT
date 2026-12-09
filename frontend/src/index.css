@@ -1,0 +1,61 @@
+/* Colours in one place. light-dark() picks the first value in light mode and
+   the second in dark mode, following the operating system's setting. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #212121);
+  --sidebar: light-dark(#f9f9f9, #171717);
+  --ink: light-dark(#0d0d0d, #ececec);
+  --muted: light-dark(#5d5d5d, #b4b4b4);
+  --line: light-dark(#e5e5e5, #383838);
+  --hover: light-dark(#ececec, #2a2a2a);
+  --bubble: light-dark(#f1f1f1, #303030);
+  --input: light-dark(#ffffff, #303030);
+  --code: light-dark(#f6f6f6, #171717);
+  --accent: light-dark(#0d0d0d, #ececec);
+  --accent-ink: light-dark(#ffffff, #0d0d0d);
+  --danger: light-dark(#d1242f, #ff6b6b);
+
+  /* One colour per MoodGPT emotion, used by the mood badges. */
+  --happy: light-dark(#b7791f, #f6c453);
+  --sad: light-dark(#2b6cb0, #7cb4f0);
+  --angry: light-dark(#c53030, #fc8181);
+  --frustrated: light-dark(#c05621, #f6ad55);
+  --confused: light-dark(#6b46c1, #b794f4);
+  --neutral: light-dark(#718096, #a0aec0);
+
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--confused);
+  outline-offset: 2px;
+}

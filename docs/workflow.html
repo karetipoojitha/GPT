@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoodGPT Workflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE work: a technical explainer shown to reviewers in a live demo
+   IDEA a transit route map: one message rides a line through eight stations
+   PICTURE the route across zones (browser, backend, Groq) with SQLite below; a token travels it
+   COLOUR ice ground, ink, hot pink for the active station and winning scores
+   TYPE Space Grotesk + Inter
+   LAYOUT title and sample picker on top, full-width route, then station detail in two columns; phone: route turns vertical */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--pink:light-dark(#e0005f,#ff2e7e);--card:light-dark(#ffffff,#0b3242);--line:light-dark(#06222e2e,#dff1f72e);--soft:light-dark(#06222eb0,#dff1f7b8);--z1:light-dark(#ffffff,#0a2c3a);--z2:light-dark(#c9e6f0,#082836);--z3:light-dark(#ffd6e5,#3a1430)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px);text-wrap:balance}
+h2{font-size:26px;margin-bottom:12px}
+h3{font-size:20px}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{max-width:66ch;margin:12px 0 0;font-size:17px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:22px}
+.bar .lab{font-weight:600;margin-right:4px}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button.go{background:var(--pink);border-color:var(--pink);color:#fff}
+.spacer{flex:1}
+.msg{margin-top:16px;font-size:18px;font-family:"Space Grotesk",system-ui,sans-serif}
+.msg q{font-weight:500}
+figure{margin:20px 0 0}
+.fig{position:relative;height:310px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+figcaption{font-size:14px;color:var(--soft);margin-top:8px}
+svg text{font-family:Inter,system-ui,sans-serif;paint-order:stroke;stroke-width:4px}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.step{color:var(--pink);font-weight:600;font-size:14px;margin:0 0 6px}
+.file{font:13px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;margin:8px 0 12px;color:var(--soft)}
+.card p{margin:0 0 10px}
+.tech{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--ink) 9%,transparent);margin:0 6px 6px 0}
+pre{overflow-x:auto;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:10px;padding:12px 14px;font:13px/1.5 ui-monospace,Consolas,monospace;margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.rows{display:grid;gap:6px;margin:6px 0 14px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:14px}
+.track{height:12px;border-radius:6px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.fill{height:100%;border-radius:6px;background:color-mix(in srgb,var(--ink) 45%,transparent)}
+.row.win .fill{background:var(--pink)}
+.row.win{font-weight:600}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:12px;margin:6px 0 12px}
+.stat b{display:block;font:700 clamp(24px,3vw,32px)/1.1 "Space Grotesk",system-ui,sans-serif;white-space:nowrap}
+.stat span{font-size:13px;color:var(--soft)}
+.badge{display:inline-block;padding:3px 12px;border-radius:999px;background:var(--pink);color:#fff;font-weight:600;font-size:14px}
+.sub{font-size:14px;color:var(--soft)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+td code{font-size:13px;overflow-wrap:anywhere}
+.lower{background:var(--card)}
+.note{font-size:14px;color:var(--soft);margin-top:14px}
+@media(max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{height:660px}.spacer{display:none}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-weight:600}}
+@media(prefers-reduced-motion:reduce){#tok{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band">
+<div class="wrap">
+<h1>How MoodGPT answers a message</h1>
+<p class="lede">Each message goes through eight steps. Local models read the mood, the prompt changes its tone to match, Groq writes the reply, and SQLite saves both messages. Pick a message below, then step through the route.</p>
+<div class="bar" role="group" aria-label="Sample message">
+<span class="lab">Sample:</span>
+<button id="s-f" data-s="f">Frustrated</button>
+<button id="s-h" data-s="h">Happy</button>
+<button id="s-c" data-s="c">Confused</button>
+<span class="spacer"></span>
+<button id="prev" aria-label="Previous step">Back</button>
+<button id="next" aria-label="Next step">Next</button>
+<button id="play" class="go">Play</button>
+</div>
+<p class="msg">User types: <q id="msgtext"></q></p>
+<figure>
+<div class="fig" id="fig"><svg id="map" role="img" aria-label="A message travels from the React UI through FastAPI validation, mood models, memory and prompt building, to the Groq LLM, then is saved to SQLite and returned to the browser."></svg></div>
+<figcaption>The pink dot is the message. It leaves the browser, crosses the FastAPI backend, goes out to Groq for one call, and comes back. SQLite is read once (memory) and written once (save).</figcaption>
+</figure>
+<div class="detail" aria-live="polite">
+<div class="card" id="what"></div>
+<div class="card" id="data"></div>
+</div>
+<p class="note">All numbers come from real runs on 7 December 2026 with Groq <code>openai/gpt-oss-120b</code>. Each sample was a new chat, so memory was empty.</p>
+</div>
+</section>
+<section class="band lower">
+<div class="wrap">
+<h2>Every layer has one job</h2>
+<p class="lede" style="margin-bottom:16px">Routes only handle HTTP. Services hold the logic. Only the repository runs SQL. So you can swap Groq for Azure OpenAI by editing <code>.env</code>, with no code changes.</p>
+<table class="stack">
+<thead><tr><th>Layer</th><th>Technology</th><th>Where</th><th>Job</th></tr></thead>
+<tbody id="layers"></tbody>
+</table>
+</div>
+</section>
+<script>
+{
+const ST=[
+{n:"React UI",z:0,edge:"POST /messages",file:"frontend/src/api/client.js",tech:["React","Vite"],what:"The user types a message in the chat window. The frontend sends it to the backend as JSON. In development, the Vite proxy forwards /api calls to port 8000."},
+{n:"Validate",z:1,edge:"clean text",file:"app/api/routes/sessions.py, app/schemas/chat.py",tech:["FastAPI","Pydantic v2"],what:"FastAPI matches the route and Pydantic checks the body. It trims the text and rejects blank or oversized messages with a 422 error, before any model runs."},
+{n:"Mood models",z:1,edge:"mood labels",file:"app/services/sentiment_service.py, app/ml/onnx_classifier.py",tech:["Hugging Face","ONNX Runtime","Transformers tokenizer"],what:"Two local models read the message. A RoBERTa sentiment model gives Positive, Negative or Neutral. A GoEmotions model gives 28 emotions, which are mapped to MoodGPT's six (for example annoyance becomes Frustrated)."},
+{n:"Memory",z:1,edge:"last 10 msgs",file:"app/services/memory_service.py",tech:["SQLAlchemy","SQLite"],what:"Loads the most recent messages of this chat, oldest first, as context. The window is MEMORY_WINDOW (default 10). It runs before the new message is saved, so it holds only earlier turns."},
+{n:"Prompt",z:1,edge:"system prompt",file:"app/services/prompts.py",tech:["LangChain"],what:"Builds the system prompt: the MoodGPT persona, the detected mood with its confidence, and tone guidance for that emotion. Below 40% confidence, the tone is only adjusted lightly."},
+{n:"Groq LLM",z:2,edge:"reply + tokens",file:"app/services/llm_service.py",tech:["LangChain","langchain-openai","Groq"],what:"LangChain sends the system prompt, the memory and the message to Groq, and times the call and counts the tokens. LLM_PROVIDER in .env decides between Groq and Azure OpenAI."},
+{n:"Save",z:1,edge:"JSON reply",file:"app/services/chat_service.py, app/db/repositories.py",tech:["SQLAlchemy","SQLite"],what:"Saves the user message with its mood, and the reply with its metrics, in one transaction. This only happens after Groq succeeds, so a failed call leaves nothing half-saved."},
+{n:"Reply",z:0,edge:"",file:"frontend/src/components",tech:["React"],what:"The browser shows the reply with a mood badge. Later, the dashboard (Phase 6) and monitoring (Phase 7) read the same saved rows."}];
+const ZN=["Browser","FastAPI backend","Groq cloud"];
+const ZF=["var(--z1)","var(--z2)","var(--z3)"];
+const GUIDE={Frustrated:"The user seems frustrated, likely because something isn't working. Acknowledge the frustration in one short sentence, then give clear, step-by-step, practical help. Get to the solution quickly and avoid filler.",Happy:"The user seems happy or positive. Match their energy with a warm, upbeat tone. Share in their good news briefly if they mention any, then help with what they asked.",Confused:"The user seems confused. Explain simply and patiently, step by step, avoiding jargon (or defining it). Use a short example or analogy if helpful, and offer to clarify further."};
+const S={
+f:{msg:"My code keeps crashing and I have tried everything, this is so annoying",sent:"Negative",sc:{Negative:.9448,Neutral:.0486,Positive:.0066},emo:"Frustrated",ec:{Happy:.0194,Sad:.1189,Angry:.1013,Frustrated:.7865,Confused:.0036,Neutral:.0507},raw:[["annoyance",.7865],["disappointment",.1189],["anger",.1013]],lat:1672,pt:260,ct:553,tt:813,reply:"I know how frustrating that can be. To get your program running again, try these steps: 1. Gather the error details. Run the code from a terminal so you can see the full traceback or error message…"},
+h:{msg:"I just got my first internship offer!",sent:"Positive",sc:{Negative:.0027,Neutral:.1586,Positive:.8387},emo:"Happy",ec:{Happy:.6638,Sad:.0045,Angry:.0015,Frustrated:.004,Confused:.0029,Neutral:.0467},raw:[["excitement",.6638],["joy",.3509],["approval",.0498]],lat:900,pt:246,ct:248,tt:494,reply:"Congratulations on landing your first internship! That's a huge milestone, and you should feel proud of all the effort that got you here. If you'd like any help, whether it's preparing for your first day…"},
+c:{msg:"I don't understand how decorators work in Python",sent:"Negative",sc:{Negative:.7719,Neutral:.2124,Positive:.0157},emo:"Confused",ec:{Happy:.0211,Sad:.0104,Angry:.0061,Frustrated:.0303,Confused:.9298,Neutral:.0715},raw:[["confusion",.9298],["neutral",.0715],["curiosity",.0339]],lat:2348,pt:248,ct:929,tt:1177,reply:"What a decorator is, in plain words. A decorator is just a function that takes another function (or method) and returns a new function that adds some extra behavior. Think of it like a wrapper you put around a gift…"}};
+const LAYERS=[
+["Frontend","React + Vite","frontend/src","Chat UI, sessions sidebar, mood badges, dashboard"],
+["API","FastAPI + Pydantic","app/api, app/schemas","HTTP only: validate input, call a service, shape the response"],
+["Mood","Hugging Face models on ONNX Runtime","app/ml, sentiment_service.py","Sentiment and emotion with confidence scores, all on your machine"],
+["Orchestration","LangChain","prompts.py, llm_service.py","Mood-aware prompt, memory and the model call, with timing and tokens"],
+["LLM","Groq (or Azure OpenAI)","set in .env","Writes the reply"],
+["Data","SQLAlchemy + SQLite","app/db, app/models","Sessions, messages, mood and metrics in one file"]];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pc=v=>Math.round(v*100)+"%";
+const $=id=>document.getElementById(id);
+let cur=0,sk="f",timer=null,pos=[];
+$("layers").innerHTML=LAYERS.map(r=>`<tr><td data-l="Layer"><b>${r[0]}</b></td><td data-l="Technology">${r[1]}</td><td data-l="Where"><code>${r[2]}</code></td><td data-l="Job">${r[3]}</td></tr>`).join("");
+const s=$("map");
+const draw=()=>{
+const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+const vert=W<600,n=ST.length,r=18;let o="<defs><marker id='ah' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0,0L10,5L0,10z' fill='currentColor'/></marker></defs>";
+if(!vert){const mx=Math.max(56,W*.06),ly=118,gap=(W-2*mx)/(n-1);pos=ST.map((t,i)=>[mx+i*gap,ly]);
+let a=0;for(let i=1;i<=n;i++){if(i===n||ST[i].z!==ST[a].z){const x0=a===0?0:(pos[a-1][0]+pos[a][0])/2,x1=i===n?W:(pos[i-1][0]+pos[i][0])/2;o+=`<rect x="${x0}" y="0" width="${x1-x0}" height="${H}" fill="${ZF[ST[a].z]}"/><text x="${x0+10}" y="24" font-size="13" font-weight="600" fill="var(--soft)" stroke="${ZF[ST[a].z]}">${gap<110&&ST[a].z===2?"Groq":ZN[ST[a].z]}</text>`;a=i}}
+o+=`<line x1="${pos[0][0]}" y1="${ly}" x2="${pos[n-1][0]}" y2="${ly}" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>`;
+if(gap>=120)ST.forEach((t,i)=>{if(t.edge)o+=`<text x="${pos[i][0]+gap/2}" y="${ly+24}" text-anchor="middle" font-size="12" fill="var(--soft)" stroke="${ZF[ST[i].z===ST[i+1].z?ST[i].z:1]}">${t.edge}</text>`});
+const cx=(pos[3][0]+pos[6][0])/2,cy=232,cw=Math.min(120,gap*1.2);
+o+=`<path id="rd" d="M${pos[3][0]},${ly+r} L${pos[3][0]},${cy-18} L${cx-cw/2-4},${cy-18}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ah)" style="color:var(--ink)"/>`;
+o+=`<path id="wr" d="M${pos[6][0]},${ly+r} L${pos[6][0]},${cy-18} L${cx+cw/2+4},${cy-18}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ah)" style="color:var(--ink)"/>`;
+if(gap>=100){o+=`<text x="${pos[3][0]+8}" y="${cy+8}" font-size="12" fill="var(--soft)" stroke="var(--z2)">reads</text><text x="${pos[6][0]-8}" y="${cy+8}" text-anchor="end" font-size="12" fill="var(--soft)" stroke="var(--z2)">writes 2 rows</text>`}
+o+=cyl(cx,cy,cw)}
+else{const lx=48,my=56,gap=(H-2*my)/(n-1);pos=ST.map((t,i)=>[lx,my+i*gap]);
+let a=0;for(let i=1;i<=n;i++){if(i===n||ST[i].z!==ST[a].z){const y0=a===0?0:(pos[a-1][1]+pos[a][1])/2,y1=i===n?H:(pos[i-1][1]+pos[i][1])/2;o+=`<rect x="0" y="${y0}" width="${W}" height="${y1-y0}" fill="${ZF[ST[a].z]}"/><text x="${W-12}" y="${y0+20}" text-anchor="end" font-size="13" font-weight="600" fill="var(--soft)" stroke="${ZF[ST[a].z]}">${ZN[ST[a].z]}</text>`;a=i}}
+o+=`<line x1="${lx}" y1="${pos[0][1]}" x2="${lx}" y2="${pos[n-1][1]}" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>`;
+const cx=W-62,cy=(pos[3][1]+pos[6][1])/2,cw=84,ex=lx+130;
+o+=`<path id="rd" d="M${ex},${pos[3][1]} L${cx},${pos[3][1]} L${cx},${cy-30}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ah)" style="color:var(--ink)"/>`;
+o+=`<path id="wr" d="M${ex},${pos[6][1]} L${cx},${pos[6][1]} L${cx},${cy+34}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ah)" style="color:var(--ink)"/>`;
+o+=cyl(cx,cy,cw)}
+ST.forEach((t,i)=>{const[x,y]=pos[i];o+=`<g class="stn" data-i="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${r}" stroke="var(--ink)" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="700" stroke="none">${i+1}</text>`+(vert?`<text x="${x+30}" y="${y+5}" font-size="14" font-weight="600" fill="var(--ink)" stroke="${ZF[t.z]}">${t.n}</text>`:`<text x="${x}" y="${y-30}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)" stroke="${ZF[t.z]}">${t.n}</text>`)+`</g>`});
+o+=`<circle id="tok" r="9" cx="0" cy="0" fill="var(--pink)" stroke="var(--bg)" stroke-width="3" style="transition:transform .6s ease"/>`;
+s.innerHTML=o;s.querySelectorAll(".stn").forEach(g=>g.addEventListener("click",()=>{stop();go(+g.dataset.i)}));mark()};
+function cyl(cx,cy,w){const h=36,rx=w/2,ry=8;return`<path d="M${cx-rx},${cy-h/2} L${cx-rx},${cy+h/2} A${rx},${ry} 0 0 0 ${cx+rx},${cy+h/2} L${cx+rx},${cy-h/2}" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/><ellipse cx="${cx}" cy="${cy-h/2}" rx="${rx}" ry="${ry}" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/><text x="${cx}" y="${cy+12}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)" stroke="none">SQLite</text>`}
+function mark(){if(!pos.length)return;s.querySelectorAll(".stn").forEach(g=>{const i=+g.dataset.i,c=g.querySelector("circle"),t=g.querySelector("text");const on=i===cur,past=i<cur;c.setAttribute("fill",on?"var(--pink)":past?"var(--ink)":"var(--card)");c.setAttribute("stroke",on?"var(--pink)":"var(--ink)");t.setAttribute("fill",on||past?(on?"#fff":"var(--bg)"):"var(--ink)")});
+const tk=$("tok");if(tk){const[x,y]=pos[cur];tk.style.transform=`translate(${x}px,${y}px)`}
+for(const[id,i]of[["rd",3],["wr",6]]){const p=$(id);if(p){p.setAttribute("stroke",cur===i?"var(--pink)":"var(--ink)");p.style.color=cur===i?"var(--pink)":"var(--ink)";p.setAttribute("stroke-width",cur===i?3:2)}}}
+function bars(obj,win){return`<div class="rows">${Object.entries(obj).map(([k,v])=>`<div class="row${k===win?" win":""}"><span>${k}</span><div class="track"><div class="fill" style="width:${(v*100).toFixed(1)}%"></div></div><span class="num">${pc(v)}</span></div>`).join("")}</div>`}
+function dataFor(i,d){
+switch(i){
+case 0:return`<h3>The request</h3><pre>POST /api/sessions/{id}/messages
+{"message": "${esc(d.msg)}"}</pre>`;
+case 1:return`<h3>Checks passed</h3><p>Not blank, spaces at the ends trimmed, at most 4,000 characters. The chat id exists, otherwise the reply is 404.</p><p class="sub">If you send blank text, you get <b>422</b> and no model runs.</p><pre>{"message": "   "}  →  422 "Message must not be empty"</pre>`;
+case 2:return`<h3>Sentiment: <span class="badge">${d.sent}</span></h3>${bars(d.sc,d.sent)}<h3>Emotion: <span class="badge">${d.emo}</span></h3>${bars(d.ec,d.emo)}<p class="sub">Top raw GoEmotions labels: ${d.raw.map(([k,v])=>`${k} ${pc(v)}`).join(", ")}.</p>`;
+case 3:return`<h3>Memory sent: 0 messages</h3><p>This sample was the first message of a new chat, so there was nothing to remember.</p><p class="sub">In turn 6 of a chat, the 10 earlier messages (5 user, 5 assistant) would go to the LLM here, oldest first. Older messages stay in the database but aren't sent.</p>`;
+case 4:return`<h3>The mood part of the system prompt</h3><pre>## User's current mood
+- Sentiment: ${d.sent} (${pc(d.sc[d.sent])} confidence)
+- Emotion: ${d.emo} (${pc(d.ec[d.emo])} confidence). This is a clear signal.
+
+## How to respond
+${GUIDE[d.emo]}</pre><p class="sub" style="margin-top:10px">It comes after the MoodGPT persona, which tells the model never to mention the analysis to the user.</p>`;
+case 5:return`<h3>One call to Groq</h3><div class="stats"><div class="stat"><b>${(d.lat/1000).toFixed(1)} s</b><span>latency</span></div><div class="stat"><b>${d.pt}</b><span>prompt tokens</span></div><div class="stat"><b>${d.ct}</b><span>reply tokens</span></div><div class="stat"><b>${d.tt}</b><span>total tokens</span></div></div><p class="sub">Model <code>openai/gpt-oss-120b</code>. These metrics are saved with the reply and feed Phase 7 monitoring.</p>`;
+case 6:return`<h3>Two rows in the messages table</h3><table><thead><tr><th>role</th><th>saved with it</th></tr></thead><tbody><tr><td>user</td><td>${d.sent} ${pc(d.sc[d.sent])}, ${d.emo} ${pc(d.ec[d.emo])}, all six emotion scores</td></tr><tr><td>assistant</td><td>${d.lat} ms, ${d.pt} + ${d.ct} = ${d.tt} tokens, model name</td></tr></tbody></table><p class="sub" style="margin-top:10px">If it's the first message, the chat is renamed from its opening words.</p>`;
+case 7:return`<h3>What the user sees <span class="badge">${d.emo}</span></h3><p style="font-size:17px">“${esc(d.reply)}”</p><p class="sub">An excerpt of the real reply. Compare the three samples to see the tone change with the mood.</p>`}}
+function go(i){cur=Math.max(0,Math.min(ST.length-1,i));const t=ST[cur],d=S[sk];
+$("what").innerHTML=`<p class="step">Step ${cur+1} of ${ST.length} · ${ZN[t.z]}</p><h3>${t.n}</h3><p class="file">${t.file}</p><p>${t.what}</p><div>${t.tech.map(x=>`<span class="tech">${x}</span>`).join("")}</div>`;
+$("data").innerHTML=dataFor(cur,d);$("prev").disabled=cur===0;mark()}
+function pick(k){sk=k;["f","h","c"].forEach(x=>$("s-"+x).setAttribute("aria-pressed",x===k));$("msgtext").textContent=S[k].msg;go(cur)}
+function stop(){clearInterval(timer);timer=null;$("play").textContent="Play"}
+function play(){if(timer){stop();return}if(cur===ST.length-1)go(0);$("play").textContent="Pause";timer=setInterval(()=>{if(cur>=ST.length-1){stop();return}go(cur+1)},1900)}
+document.querySelectorAll("[data-s]").forEach(b=>b.addEventListener("click",()=>pick(b.dataset.s)));
+$("prev").addEventListener("click",()=>{stop();go(cur-1)});
+$("next").addEventListener("click",()=>{stop();go(cur+1)});
+$("play").addEventListener("click",play);
+document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea"))return;if(e.key==="ArrowRight"){stop();go(cur+1)}else if(e.key==="ArrowLeft"){stop();go(cur-1)}});
+const ro=new ResizeObserver(draw);ro.observe(s);
+pick("f");go(0);
+}
+</script>
+</body>
+</html>

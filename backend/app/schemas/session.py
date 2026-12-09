@@ -1,0 +1,86 @@
+"""Schemas for chat sessions and stored messages."""
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.schemas.chat import clean_message
+
+
+def clean_title(value: str) -> str:
+    value = " ".join(value.split())
+    if not value:
+        raise ValueError("Title must not be empty")
+    return value
+
+
+class SessionCreate(BaseModel):
+    title: str | None = Field(default=None, max_length=200)
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, value: str | None) -> str | None:
+        return clean_title(value) if value is not None else None
+
+
+class SessionUpdate(BaseModel):
+    title: str = Field(..., max_length=200)
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, value: str) -> str:
+        return clean_title(value)
+
+
+class SessionOut(BaseModel):
+    # from_attributes: build this schema directly from an ORM object.
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    title: str
+    created_at: datetime
+    updated_at: datetime
+    message_count: int = 0
+
+
+class MessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    role: str
+    content: str
+    created_at: datetime
+    # Mood: set on user messages
+    sentiment: str | None = None
+    sentiment_confidence: float | None = None
+    emotion: str | None = None
+    emotion_confidence: float | None = None
+    sentiment_scores: dict[str, float] | None = None
+    emotion_scores: dict[str, float] | None = None
+    top_raw_emotions: list[dict] | None = None  # strongest GoEmotions labels
+    # LLM metrics: set on assistant messages
+    latency_ms: int | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    total_tokens: int | None = None
+    model: str | None = None
+    rating: int | None = None  # the user's 👍 (1) / 👎 (-1), Phase 7
+    support_type: str | None = None  # "check_in" | "crisis" (mood check-ins & support)
+
+
+class SessionDetail(SessionOut):
+    messages: list[MessageOut]
+
+
+class SendMessageRequest(BaseModel):
+    message: str = Field(..., examples=["Can you help me plan my week?"])
+
+    @field_validator("message")
+    @classmethod
+    def validate_message(cls, value: str) -> str:
+        return clean_message(value)
+
+
+class SendMessageResponse(BaseModel):
+    session: SessionOut
+    user_message: MessageOut
+    assistant_message: MessageOut

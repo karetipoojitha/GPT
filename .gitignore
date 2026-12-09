@@ -1,0 +1,28 @@
+# Secrets
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Data
+backend/data/*.db
+backend/data/*.db-*
+
+# Node
+node_modules/
+frontend/dist/
+
+# Hugging Face cache (if redirected locally)
+.hf_cache/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
