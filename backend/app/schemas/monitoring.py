@@ -49,6 +49,8 @@ class CallStats(BaseModel):
     vision_calls: int = 0      # pictures read by the vision model (images, PDFs without text)
     vision_tokens: int = 0
     speech_calls: int = 0      # voice messages turned into text
+    insight_calls: int = 0     # weekly mood reflections written
+    insight_tokens: int = 0
 
 
 class Comment(BaseModel):

@@ -125,6 +125,21 @@ class ChatRepository:
             stmt = stmt.where(ChatSession.user_id == user_id)
         return list(self.db.execute(stmt))
 
+    def mood_texts(self, since: datetime, user_id: int, limit: int = 80):
+        """The user's own messages since a moment, newest `limit`, returned oldest first.
+
+        Each row has: created_at, content, sentiment, emotion. For the weekly reflection.
+        """
+        stmt = (
+            select(Message.created_at, Message.content, Message.sentiment, Message.emotion)
+            .join(ChatSession, ChatSession.id == Message.session_id)
+            .where(Message.role == "user", Message.sentiment.is_not(None),
+                   Message.created_at >= since, ChatSession.user_id == user_id)
+            .order_by(Message.created_at.desc())
+            .limit(limit)
+        )
+        return list(reversed(list(self.db.execute(stmt))))
+
     def add_exchange(
         self, session: ChatSession, user_msg: Message, assistant_msg: Message,
         extras: list | None = None, replaces: list[Message] | None = None,

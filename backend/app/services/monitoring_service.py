@@ -102,7 +102,7 @@ class MonitoringService:
                 check_ins=sum(1 for r in replies if r.support_type == "check_in"),
                 crisis=sum(1 for r in replies if r.support_type == "crisis"),
             ),
-            errors_by_type=self._errors(chat_calls + [c for c in calls if c.kind in ("judge", "vision", "speech")]),
+            errors_by_type=self._errors(chat_calls + [c for c in calls if c.kind in ("judge", "vision", "speech", "insight")]),
             daily=self._daily(chat_calls, start, today, local_day),
             by_emotion=self._by_emotion(replies, emotion_of),
             recent=self._recent(replies, emotion_of),
@@ -131,6 +131,8 @@ class MonitoringService:
             vision_calls=len(vision := [c for c in calls if c.kind == "vision"]),
             vision_tokens=sum(c.total_tokens or 0 for c in vision if c.status == "ok"),
             speech_calls=sum(1 for c in calls if c.kind == "speech"),
+            insight_calls=len(insight := [c for c in calls if c.kind == "insight"]),
+            insight_tokens=sum(c.total_tokens or 0 for c in insight if c.status == "ok"),
         )
 
     @staticmethod
@@ -176,7 +178,7 @@ class MonitoringService:
         for c in calls:
             if c.status == "error":
                 label = c.error_type or "Unknown"
-                suffix = {"judge": " (AI evaluation)", "vision": " (reading pictures)", "speech": " (voice)"}.get(c.kind, "")
+                suffix = {"judge": " (AI evaluation)", "vision": " (reading pictures)", "speech": " (voice)", "insight": " (weekly reflection)"}.get(c.kind, "")
                 groups[f"{label}{suffix}"].append(c.created_at)
         result = [ErrorType(error_type=k, count=len(v), last_at=max(v)) for k, v in groups.items()]
         return sorted(result, key=lambda e: e.count, reverse=True)

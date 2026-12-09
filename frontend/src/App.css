@@ -1544,3 +1544,45 @@ label .hint {
 @media (prefers-reduced-motion: reduce) {
   .rec-dot, .mic .spinner { animation: none; }
 }
+
+/* ---------- mood insights ---------- */
+.reflection-summary {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
+.reflection-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 24px;
+}
+.reflection-lists h3 {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+.reflection-lists ul,
+.pattern-list {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+.reflection-tip {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bubble);
+}
+.pattern-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.pattern-chart {
+  margin: 0;
+}
+.pattern-chart figcaption {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 4px;
+}

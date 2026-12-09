@@ -210,6 +210,10 @@ export const api = {
     return request(`/dashboard?${params}`)
   },
 
+  // Mood insights: the weekly reflection (GET never calls the AI; POST writes today's).
+  insights: () => request(`/insights/week?tz_offset=${new Date().getTimezoneOffset()}`),
+  writeInsights: () => request(`/insights/week?tz_offset=${new Date().getTimezoneOffset()}`, { method: 'POST' }),
+
   // LLM monitoring & feedback (Phase 7)
   setFeedback: (messageId, rating, comment) =>
     request(`/messages/${seg(messageId)}/feedback`, json('PUT', { rating, comment })),

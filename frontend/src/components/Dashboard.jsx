@@ -12,6 +12,7 @@ import {
 import { api } from '../api/client'
 import { EMOTION_ORDER, moodOf, SENTIMENT_ORDER } from '../mood'
 import { MenuIcon } from './Icons'
+import { Patterns, WeekReflection } from './Insights'
 import { Card, longDate, percent, PeriodPicker, shortDate, StatTile, SwatchLegend, useChartColors } from './viz'
 
 // ---------- Formatting ----------
@@ -243,6 +244,8 @@ export default function Dashboard({ sessions, onOpenChat, onOpenSidebar }) {
 
       <div className="thread">
         <div className="dash-inner">
+          <WeekReflection />
+
           <div className="filters">
             <PeriodPicker days={days} onChange={setDays} />
             <select aria-label="Chat" value={sessionId} onChange={(e) => setSessionId(e.target.value)}>
@@ -277,6 +280,7 @@ export default function Dashboard({ sessions, onOpenChat, onOpenSidebar }) {
               ) : (
                 <>
                   <SentimentByDay data={data} colors={colors} />
+                  <Patterns data={data} colors={colors} />
                   <EmotionBreakdown data={data} colors={colors} />
                   <ChatsTable data={data} onOpenChat={onOpenChat} />
                 </>

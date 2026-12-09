@@ -92,6 +92,18 @@ keeping conversation history, visualising sentiment trends, and monitoring LLM q
 - If the AI service still says a request is too big (HTTP 413), MoodGPT halves the attached content
   and tries once more before giving up.
 
+**Mood insights** (on the Mood dashboard)
+- **Your week:** an AI-written reflection on the last 7 days of your messages (all chats): how the
+  week went, what came up most, what seemed to help, and one small idea for the week ahead. It's
+  written when you open the dashboard, at most once a day (one LLM call, about 1,000 tokens), and
+  saved; "Write again" appears when there are new messages. Only your own newest 80 messages are
+  read, shortened, and the model is told they are data, not instructions. It's a reflection, not a
+  diagnosis.
+- **Patterns:** mood score by day of the week and by time of day (morning 5–12, afternoon 12–17,
+  evening 17–22, night 22–5, your local time), for the period you picked. Findings like
+  "Mondays tend to be harder for you" are only stated when a group has at least 3 messages and
+  differs clearly (25 points) from your usual mood. No AI is used for patterns.
+
 **Voice messages**
 - Click 🎤 in the message box, speak, and click ■ to stop (it stops by itself after 2 minutes;
   Cancel throws the recording away). The words appear in the box, so you can fix any mistake
@@ -385,6 +397,7 @@ cookie except `health`, `auth/status`, `auth/setup` and `auth/login`. 🔒 = adm
 | POST | `/api/sessions/{id}/messages/stream` | Same body and result, streamed as Server-Sent Events: `mood`, then many `token` (`{"text"}`), then `done` (same data as above) or `error` (`{"detail", "status"}`). The chat UI uses this one |
 | POST | `/api/sessions/{id}/messages/{reply_id}/redo/stream` | `{}` regenerates the latest reply; `{"message": "..."}` edits the latest message and resends it. Streamed like the endpoint above. 409 if `reply_id` isn't the chat's latest reply |
 | POST | `/api/files/read?filename=report.pdf` | Body: the file's raw bytes. Returns its text: `{name, kind, title, text, truncated, note, ok}`. Send that back in `files` with `/messages/stream` (`{"message": "...", "files": [...]}`, at most 2) |
+| GET / POST | `/api/insights/week?tz_offset=-330` | The latest weekly reflection and whether a new one can be written; POST writes today's (one LLM call) |
 | POST | `/api/voice/transcribe` | Body: the recording's raw bytes, `Content-Type` its type (e.g. `audio/webm`). Returns `{text, language, duration}` |
 | GET / PUT | `/api/checkin/settings` | Your daily check-in time: `{"time": "21:00"}`, or `{"time": null}` for off |
 | POST | `/api/checkin/today?tz_offset=-330` | Creates today's check-in chat if it's due; returns `{"session": ...}` or `{"session": null}`. `tz_offset` is the browser's `getTimezoneOffset()` |

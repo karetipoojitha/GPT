@@ -24,7 +24,7 @@ class LLMCall(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
-    kind: Mapped[str] = mapped_column(String(16), default="chat")      # "chat" | "judge" | "vision" | "speech"
+    kind: Mapped[str] = mapped_column(String(16), default="chat")      # "chat" | "judge" | "vision" | "speech" | "insight"
     status: Mapped[str] = mapped_column(String(16))                    # "ok" | "error"
 
     # Plain column, no foreign key: the call log keeps its history even after a chat is deleted.

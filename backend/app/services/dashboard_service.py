@@ -10,6 +10,8 @@ Key ideas:
                    browser sends its time-zone offset and days are counted in local time
   - comparison   = for a 7/30/90-day view, the same-length period just before it is also
                    scored, so the dashboard can say whether mood went up or down
+  - patterns     = mood by weekday and by time of day; a finding is only stated when a
+                   group has enough messages and differs clearly from the overall score
 """
 from __future__ import annotations
 
@@ -19,11 +21,22 @@ from datetime import date, datetime, time, timedelta, timezone
 from app.core.exceptions import SessionNotFoundError
 from app.db.database import utcnow
 from app.db.repositories import ChatRepository
-from app.schemas.dashboard import DashboardSummary, DayMood, SessionMood
+from app.schemas.dashboard import DashboardSummary, DayMood, MoodBucket, SessionMood
 from app.services.sentiment_service import MOOD_EMOTIONS
 
 SENTIMENTS = ["Positive", "Neutral", "Negative"]
 MAX_SESSIONS = 20
+
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+# (name, first hour); each part of the day lasts until the next one starts.
+TIMES_OF_DAY = [("Night", 0), ("Morning", 5), ("Afternoon", 12), ("Evening", 17), ("Night", 22)]
+TIME_ORDER = ["Morning", "Afternoon", "Evening", "Night"]
+MIN_GROUP = 3          # messages a weekday / time of day needs before we say anything about it
+CLEAR_GAP = 0.25       # how far (on -1..+1) from the overall score counts as a clear difference
+
+
+def time_of_day(hour: int) -> str:
+    return [name for name, first in TIMES_OF_DAY if hour >= first][-1]
 
 
 def mood_score(sentiments: Counter) -> float | None:
@@ -104,7 +117,23 @@ class DashboardService:
             emotion_counts={e: emotions[e] for e in MOOD_EMOTIONS},
             daily=self._daily(rows, start, today, local_day),
             sessions=self._sessions(rows),
+            **self._patterns(rows, offset, mood_score(sentiments)),
         )
+
+    @staticmethod
+    def _patterns(rows, offset: timedelta, overall: float | None) -> dict:
+        by_day: dict[str, Counter] = defaultdict(Counter)
+        by_time: dict[str, Counter] = defaultdict(Counter)
+        for r in rows:
+            local = r.created_at - offset
+            by_day[WEEKDAYS[local.weekday()]][r.sentiment] += 1
+            by_time[time_of_day(local.hour)][r.sentiment] += 1
+
+        def buckets(groups, labels):
+            return [MoodBucket(label=l, messages=sum(groups[l].values()), mood_score=mood_score(groups[l])) for l in labels]
+
+        weekdays, times = buckets(by_day, WEEKDAYS), buckets(by_time, TIME_ORDER)
+        return {"weekdays": weekdays, "times_of_day": times, "patterns": find_patterns(weekdays, times, overall)}
 
     @staticmethod
     def _daily(rows, start: date | None, end: date, local_day) -> list[DayMood]:
@@ -153,3 +182,32 @@ class DashboardService:
         ]
         sessions.sort(key=lambda s: s.last_message_at, reverse=True)
         return sessions[:MAX_SESSIONS]
+
+
+def find_patterns(weekdays: list[MoodBucket], times: list[MoodBucket], overall: float | None) -> list[str]:
+    """Plain-English findings, strongest first. Nothing is said about small groups."""
+    if overall is None:
+        return []
+    found: list[tuple[float, str]] = []
+
+    def compare(groups: list[MoodBucket], hard: str, good: str) -> None:
+        enough = [g for g in groups if g.messages >= MIN_GROUP and g.mood_score is not None]
+        if len(enough) < 2:
+            return
+        lowest = min(enough, key=lambda g: g.mood_score)
+        highest = max(enough, key=lambda g: g.mood_score)
+        if overall - lowest.mood_score >= CLEAR_GAP:
+            found.append((overall - lowest.mood_score, hard.format(**words(lowest))))
+        if highest.mood_score - overall >= CLEAR_GAP:
+            found.append((highest.mood_score - overall, good.format(**words(highest))))
+
+    compare(weekdays, "{name}s tend to be harder for you ({n} messages, mood below your usual).",
+            "{name}s tend to be your better days ({n} messages, mood above your usual).")
+    compare(times, "{name}s tend to be your hardest time of day ({n} messages).",
+            "You tend to feel best {when} ({n} messages).")
+    return [text for _, text in sorted(found, reverse=True)]
+
+
+def words(group: MoodBucket) -> dict:
+    when = "at night" if group.label == "Night" else f"in the {group.label.lower()}"
+    return {"name": group.label, "when": when, "n": group.messages}

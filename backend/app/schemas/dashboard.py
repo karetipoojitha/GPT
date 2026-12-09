@@ -26,6 +26,14 @@ class SessionMood(BaseModel):
     last_message_at: datetime
 
 
+class MoodBucket(BaseModel):
+    """Mood of the messages in one group (a weekday, or a time of day)."""
+
+    label: str
+    messages: int
+    mood_score: float | None
+
+
 class DashboardSummary(BaseModel):
     days: int | None = Field(None, description="Length of the period; null = all time")
     start: date | None = Field(None, description="First day shown (local date); null when there is no data")
@@ -45,3 +53,8 @@ class DashboardSummary(BaseModel):
     emotion_counts: dict[str, int]
     daily: list[DayMood]
     sessions: list[SessionMood]
+
+    # Patterns (local time): when moods tend to be better or harder.
+    weekdays: list[MoodBucket] = []
+    times_of_day: list[MoodBucket] = []
+    patterns: list[str] = Field(default_factory=list, description="Plain-English findings, strongest first")
