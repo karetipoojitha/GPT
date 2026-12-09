@@ -125,6 +125,7 @@ class ChatService:
         links: LinkReader | None = None,
         link_memory_window: int = 4,
         content_max_chars: int = 12_000,
+        vision=None,      # a VisionService, for PDF links without text and image links
     ) -> None:
         self._sentiment = sentiment
         self._llm = llm
@@ -136,6 +137,7 @@ class ChatService:
         self._links = links
         self._link_memory_window = link_memory_window
         self._content_max_chars = content_max_chars
+        self._vision = vision
 
     def respond(self, message: str, history: list[ChatTurn] | None = None) -> ChatResult:
         """Stateless reply: nothing is saved."""
@@ -278,7 +280,7 @@ class ChatService:
         if urls or turn.files:
             # Files and links share one text budget (the LLM plan's tokens-per-minute limit).
             budget = self._content_max_chars // (len(urls) + len(turn.files))
-            turn.links = [fit(f, budget) for f in turn.files] + [self._links.read(url, budget) for url in urls]
+            turn.links = [fit(f, budget) for f in turn.files] + [self._links.read(url, budget, self._vision) for url in urls]
         # Linked content is long: send less chat history with it (the LLM plan's
         # tokens-per-minute limit is shared by the content, the memory and the reply).
         if turn.links or any(t.links for t in turn.history):

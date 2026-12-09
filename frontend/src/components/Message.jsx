@@ -227,7 +227,7 @@ function EditBox({ initial, onSave, onCancel }) {
   )
 }
 
-const SOURCE_ICONS = { youtube: '▶', pdf: '📄', docx: '📝', csv: '📊', text: '📄', web: '🔗' }
+const SOURCE_ICONS = { youtube: '▶', pdf: '📄', docx: '📝', csv: '📊', text: '📄', image: '🖼️', web: '🔗' }
 
 function hostOf(url) {
   try {

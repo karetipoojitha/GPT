@@ -10,11 +10,12 @@ Nothing is stored here: the text is saved with the message it's sent with.
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 
-from app.api.dependencies import get_current_user
+from app.api.dependencies import get_current_user, get_request_vision
 from app.core.config import get_settings
 from app.models.user import User
 from app.schemas.session import FileOut
 from app.services.document_reader import read_document
+from app.services.vision_service import VisionService
 
 router = APIRouter(prefix="/files", tags=["files"])
 
@@ -26,6 +27,7 @@ async def read_file(
     request: Request,
     filename: str = Query(..., min_length=1, max_length=255),
     _: User = Depends(get_current_user),
+    vision: VisionService | None = Depends(get_request_vision),
 ) -> FileOut:
     settings = get_settings()
     limit = settings.file_max_bytes
@@ -40,5 +42,6 @@ async def read_file(
             raise too_big
     if not data:
         raise HTTPException(400, detail="The file is empty.")
-    document = await run_in_threadpool(read_document, filename, bytes(data), settings.link_max_chars)
+    # Pictures (images, PDFs without text) go to the vision model: a few seconds per page.
+    document = await run_in_threadpool(read_document, filename, bytes(data), settings.link_max_chars, vision)
     return FileOut.from_content(document)

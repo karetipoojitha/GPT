@@ -73,6 +73,10 @@ class LinkError(Exception):
     """A link that can't be read; the message is safe to show to the user."""
 
 
+class NoTextError(LinkError):
+    """A PDF with no text inside (only pictures of it): a vision model can still read it."""
+
+
 def find_links(text: str, limit: int = 2) -> list[str]:
     """The first `limit` different http(s) links in a message."""
     found: list[str] = []
@@ -174,12 +178,13 @@ class LinkReader:
         budget = self.max_chars // max(len(urls), 1)
         return [self.read(url, budget) for url in urls]
 
-    def read(self, url: str, max_chars: int | None = None) -> LinkContent:
+    def read(self, url: str, max_chars: int | None = None, vision=None) -> LinkContent:
+        """vision: a VisionService, to read PDFs without text and image links (optional)."""
         limit = max_chars or self.max_chars
         try:
             if (video := youtube_id(url)) is not None:
                 return self._read_youtube(url, video, limit)
-            return self._read_page(url, limit)
+            return self._read_page(url, limit, vision)
         except LinkError as exc:
             return LinkContent(url=url, kind="youtube" if youtube_id(url) else "web", note=str(exc))
         except Exception:  # noqa: BLE001  (an odd page must never break the chat)
@@ -220,7 +225,7 @@ class LinkReader:
         raise LinkError("The link redirects too many times.")
 
     # ---------- web pages, PDFs, text files ----------
-    def _read_page(self, url: str, limit: int) -> LinkContent:
+    def _read_page(self, url: str, limit: int, vision=None) -> LinkContent:
         page = self.download(url)
         is_pdf = page.content_type == "application/pdf" or (
             page.content_type in ("", "application/octet-stream") and page.body[:5] == b"%PDF-"
@@ -228,8 +233,21 @@ class LinkReader:
         if is_pdf:
             if page.cut_off:
                 raise LinkError("The PDF is too big to read (over 5 MB).")
-            title, text, note = pdf_to_text(page.body, limit)
+            try:
+                title, text, note = pdf_to_text(page.body, limit)
+            except NoTextError:
+                if vision is None:
+                    raise
+                title, (text, note) = None, vision.read_pdf_pages(page.body, limit)
             kind = "pdf"
+        elif page.content_type in ("image/png", "image/jpeg", "image/webp"):
+            if vision is None:
+                raise LinkError("Pictures can't be read (VISION_MODEL isn't set in backend/.env).")
+            if page.cut_off:
+                raise LinkError("The picture is too big to read.")
+            from app.services.vision_service import PICTURE_NOTE
+
+            title, text, note, kind = None, vision.read_image(page.body, page.content_type), PICTURE_NOTE, "image"
         elif page.content_type in ("text/html", "application/xhtml+xml", ""):
             title, text = html_to_text(page.body, page.charset)
             note = None
@@ -240,7 +258,7 @@ class LinkReader:
         elif page.content_type in TEXT_TYPES or page.content_type.startswith("text/"):
             title, text, note, kind = None, page.body.decode(page.charset or "utf-8", "replace"), None, "text"
         else:
-            raise LinkError(f"This kind of file ({page.content_type}) can't be read; web pages, PDFs and text files can.")
+            raise LinkError(f"This kind of file ({page.content_type}) can't be read; web pages, PDFs, pictures and text files can.")
 
         text, truncated = shorten(text.strip(), limit)
         if truncated:
@@ -349,7 +367,7 @@ def pdf_to_text(data: bytes, limit: int) -> tuple[str | None, str, str | None]:
 
     text = "\n\n".join(p.strip() for p in parts if p.strip())
     if not text:
-        raise LinkError(
+        raise NoTextError(
             "This PDF contains only pictures of text, not text itself (for example a scan, a photo, or a "
             "screenshot saved with \"Print to PDF\"), so there is nothing MoodGPT can read in it."
         )

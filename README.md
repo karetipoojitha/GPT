@@ -92,6 +92,20 @@ keeping conversation history, visualising sentiment trends, and monitoring LLM q
 - If the AI service still says a request is too big (HTTP 413), MoodGPT halves the attached content
   and tries once more before giving up.
 
+**Pictures: images and PDFs without text**
+- Attach a screenshot or photo (`.png`, `.jpg`, `.jpeg`, `.webp`), or a link to one, and MoodGPT
+  reads the text in it and describes the rest.
+- PDFs that hold only pictures of text (scans, photos, screenshots saved with "Print to PDF") are
+  read the same way: the first pages (`VISION_MAX_PAGES`, default 3) are drawn as images with
+  `pypdfium2` (Google's PDFium) and read one by one. PDFs with real text don't use this.
+- This uses a second model, `VISION_MODEL` (default `qwen/qwen3.8-27b` on Groq), only for
+  reading pictures; replies still come from the main model. Each picture is one call, about
+  1,000–2,000 tokens, shown on the Monitoring page.
+- Text read from pictures can contain small mistakes in names and numbers; the file's note
+  says so and the reply is told to mention it when exact details matter.
+- Pillow isn't needed: PNGs are written with Python's own `zlib`, and big phone photos are shrunk
+  by PDFium too. Pictures over 3 MB (after shrinking) are refused.
+
 **Daily mood check-in** (optional, under **Account**)
 - Pick a time (your local time). Each day, the first time you open MoodGPT after it, a new chat
   "Daily check-in · 9 Dec" is waiting, where MoodGPT asks how your day was. If you're on the empty

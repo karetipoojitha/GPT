@@ -401,7 +401,10 @@ export default function Monitoring({ onOpenChat, onOpenSidebar }) {
                 <StatTile label="Average response time" value={seconds(c.avg_latency_ms)}
                   note={c.p95_latency_ms != null ? `95% under ${seconds(c.p95_latency_ms)}` : ''} />
                 <StatTile label="Tokens used" value={compact(c.total_tokens)}
-                  note={c.avg_tokens_per_reply != null ? `${compact(c.avg_tokens_per_reply)} per reply` : ''} />
+                  note={[
+                    c.avg_tokens_per_reply != null ? `${compact(c.avg_tokens_per_reply)} per reply` : '',
+                    c.vision_calls ? `+ ${compact(c.vision_tokens)} reading ${c.vision_calls} ${c.vision_calls === 1 ? 'picture' : 'pictures'}` : '',
+                  ].filter(Boolean).join(' · ')} />
                 <StatTile label="Users satisfied" value={percent(f.satisfaction)}
                   note={f.up + f.down ? `👍 ${f.up} · 👎 ${f.down}` : 'No feedback yet'} />
                 <StatTile label="Quality score" value={q.avg_auto_score == null ? '–' : `${Math.round(q.avg_auto_score)}%`}

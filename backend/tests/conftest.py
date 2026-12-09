@@ -74,3 +74,14 @@ def db_session():
     yield db
     db.close()
     engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def no_real_vision():
+    """Tests never send pictures to the real vision model; test_vision.py uses a fake one."""
+    from app.api.dependencies import get_vision_service
+    from app.main import app
+
+    app.dependency_overrides[get_vision_service] = lambda: None
+    yield
+    app.dependency_overrides.pop(get_vision_service, None)

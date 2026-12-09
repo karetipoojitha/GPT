@@ -102,7 +102,7 @@ class MonitoringService:
                 check_ins=sum(1 for r in replies if r.support_type == "check_in"),
                 crisis=sum(1 for r in replies if r.support_type == "crisis"),
             ),
-            errors_by_type=self._errors(chat_calls + [c for c in calls if c.kind == "judge"]),
+            errors_by_type=self._errors(chat_calls + [c for c in calls if c.kind in ("judge", "vision")]),
             daily=self._daily(chat_calls, start, today, local_day),
             by_emotion=self._by_emotion(replies, emotion_of),
             recent=self._recent(replies, emotion_of),
@@ -128,6 +128,8 @@ class MonitoringService:
             avg_tokens_per_reply=avg_int(c.total_tokens for c in ok),
             judge_calls=len(judge),
             judge_tokens=sum(c.total_tokens or 0 for c in judge),
+            vision_calls=len(vision := [c for c in calls if c.kind == "vision"]),
+            vision_tokens=sum(c.total_tokens or 0 for c in vision if c.status == "ok"),
         )
 
     @staticmethod
@@ -173,7 +175,8 @@ class MonitoringService:
         for c in calls:
             if c.status == "error":
                 label = c.error_type or "Unknown"
-                groups[label if c.kind == "chat" else f"{label} (AI evaluation)"].append(c.created_at)
+                suffix = {"judge": " (AI evaluation)", "vision": " (reading pictures)"}.get(c.kind, "")
+                groups[f"{label}{suffix}"].append(c.created_at)
         result = [ErrorType(error_type=k, count=len(v), last_at=max(v)) for k, v in groups.items()]
         return sorted(result, key=lambda e: e.count, reverse=True)
 

@@ -92,7 +92,14 @@ class Settings(BaseSettings):
     link_max_per_message: int = Field(default=2, ge=1, le=5)
     link_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
     link_max_bytes: int = Field(default=5_000_000, ge=100_000, le=50_000_000)
-    # Biggest file that can be attached to a message (PDF, Word, text, CSV).
+    # ---------- Reading pictures (images, PDFs without text) ----------
+    # A model that can see images, on the same provider and key as the chat model
+    # (on Azure: the deployment name). Empty = pictures aren't read.
+    vision_model: str | None = "qwen/qwen3.8-27b"
+    vision_max_pages: int = Field(default=3, ge=1, le=20)    # pages of a PDF read as pictures
+    vision_max_tokens: int = Field(default=2000, ge=100, le=16000)
+
+    # Biggest file that can be attached to a message (PDF, Word, text, CSV, images).
     file_max_bytes: int = Field(default=10_000_000, ge=100_000, le=100_000_000)
     # With linked content in the prompt, only this many earlier messages are sent as memory.
     link_memory_window: int = Field(default=4, ge=0, le=100)

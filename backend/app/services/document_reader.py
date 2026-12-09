@@ -19,11 +19,12 @@ import zipfile
 from io import BytesIO
 from pathlib import PurePath
 
-from app.services.link_reader import LinkContent, LinkError, pdf_to_text, shorten
+from app.services.link_reader import LinkContent, LinkError, NoTextError, pdf_to_text, shorten
 
 TEXT_EXTENSIONS = {".txt": "text", ".md": "text", ".markdown": "text", ".log": "text",
                    ".csv": "csv", ".tsv": "csv", ".json": "text"}
-SUPPORTED = [".pdf", ".docx", *TEXT_EXTENSIONS]
+IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+SUPPORTED = [".pdf", ".docx", *TEXT_EXTENSIONS, *IMAGE_TYPES]
 # A .docx's XML is much bigger than its text; this only stops "zip bombs" (tiny files
 # that unpack to gigabytes).
 MAX_XML_BYTES = 50_000_000
@@ -32,15 +33,31 @@ W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 DC = "{http://purl.org/dc/elements/1.1/}"
 
 
-def read_document(filename: str, data: bytes, max_chars: int) -> LinkContent:
-    """The text of one uploaded file (cut to max_chars), with a note if anything was left out."""
+def read_document(filename: str, data: bytes, max_chars: int, vision=None) -> LinkContent:
+    """The text of one uploaded file (cut to max_chars), with a note if anything was left out.
+
+    vision: a VisionService. With it, images are read and PDFs without text are read
+    from pictures of their pages; without it, those files get a note instead.
+    """
     name = PurePath(filename).name[:200] or "file"
     ext = PurePath(name).suffix.lower()
-    kind = "pdf" if ext == ".pdf" else "docx" if ext == ".docx" else TEXT_EXTENSIONS.get(ext, "file")
+    kind = ("pdf" if ext == ".pdf" else "docx" if ext == ".docx" else "image" if ext in IMAGE_TYPES
+            else TEXT_EXTENSIONS.get(ext, "file"))
     result = LinkContent(url=name, kind=kind, source="file")
     try:
         if ext == ".pdf":
-            title, text, note = pdf_to_text(data, max_chars)
+            try:
+                title, text, note = pdf_to_text(data, max_chars)
+            except NoTextError:
+                if vision is None:
+                    raise
+                title, (text, note) = None, vision.read_pdf_pages(data, max_chars)
+        elif ext in IMAGE_TYPES:
+            if vision is None:
+                raise LinkError("Pictures can't be read (VISION_MODEL isn't set in backend/.env).")
+            from app.services.vision_service import PICTURE_NOTE
+
+            title, text, note = None, vision.read_image(data, IMAGE_TYPES[ext]), PICTURE_NOTE
         elif ext == ".docx":
             title, text, note = docx_to_text(data)
         elif ext in TEXT_EXTENSIONS:

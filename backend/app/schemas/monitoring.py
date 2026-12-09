@@ -46,6 +46,8 @@ class CallStats(BaseModel):
     avg_tokens_per_reply: int | None
     judge_calls: int
     judge_tokens: int
+    vision_calls: int = 0      # pictures read by the vision model (images, PDFs without text)
+    vision_tokens: int = 0
 
 
 class Comment(BaseModel):

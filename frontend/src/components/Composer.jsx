@@ -7,7 +7,7 @@ import { PaperclipIcon, SendIcon } from './Icons'
 const MAX_LENGTH = 4000 // same limit as the backend (MAX_MESSAGE_LENGTH)
 const MAX_FILES = 2 // same limit as the backend
 const MAX_FILE_BYTES = 10_000_000 // same limit as the backend (FILE_MAX_BYTES)
-const ACCEPT = '.pdf,.docx,.txt,.md,.csv,.tsv,.json,.log'
+const ACCEPT = '.pdf,.docx,.txt,.md,.csv,.tsv,.json,.log,.png,.jpg,.jpeg,.webp'
 const DEFAULT_QUESTION = 'Explain what this file contains.'
 let nextKey = 0
 
@@ -15,7 +15,7 @@ let nextKey = 0
 // (a scanned PDF, an old .doc) show before sending.
 function FileChip({ file, onRemove }) {
   const { name, status, result, error } = file
-  let detail = 'Reading…'
+  let detail = 'Reading… (pictures and scanned PDFs take a few seconds)'
   if (status === 'error') detail = error
   else if (status === 'ready' && !result.ok) detail = result.note
   else if (status === 'ready') detail = result.note ?? 'Ready'

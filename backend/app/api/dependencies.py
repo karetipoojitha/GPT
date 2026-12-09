@@ -19,6 +19,7 @@ from app.models.user import AuthSession, User
 from app.services.auth_service import AuthService
 from app.services.chat_service import ChatService
 from app.services.link_reader import LinkReader
+from app.services.vision_service import VisionService
 from app.services.llm_service import LLMService
 from app.services.memory_service import MemoryService
 from app.services.sentiment_service import SentimentService, get_sentiment_service
@@ -31,6 +32,7 @@ __all__ = [
     "get_chat_service",
     "get_session_chat_service",
     "get_link_reader",
+    "get_vision_service",
     "get_monitoring_repository",
     "get_auth_service",
     "get_current_session",
@@ -59,6 +61,13 @@ def get_link_reader() -> LinkReader | None:
         max_chars=s.link_max_chars, max_bytes=s.link_max_bytes,
         timeout=s.link_timeout_seconds, max_links=s.link_max_per_message,
     )
+
+
+@lru_cache
+def get_vision_service() -> VisionService | None:
+    """Reads pictures with VISION_MODEL (None when it's empty). One shared model client."""
+    settings = get_settings()
+    return VisionService(settings) if settings.vision_model else None
 
 
 def get_chat_repository(db: Session = Depends(get_db)) -> ChatRepository:
@@ -93,6 +102,14 @@ def get_monitoring_repository(db: Session = Depends(get_db)) -> MonitoringReposi
     return MonitoringRepository(db)
 
 
+def get_request_vision(
+    vision: VisionService | None = Depends(get_vision_service),
+    monitoring: MonitoringRepository = Depends(get_monitoring_repository),
+) -> VisionService | None:
+    """The vision service for this request, logging its calls for the monitoring page."""
+    return vision.with_log(monitoring.add_call) if vision is not None else None
+
+
 def get_chat_service(
     sentiment: SentimentService = Depends(get_sentiment_service),
     llm: LLMService = Depends(get_llm_service),
@@ -107,6 +124,7 @@ def get_session_chat_service(
     repo: ChatRepository = Depends(get_chat_repository),
     monitoring: MonitoringRepository = Depends(get_monitoring_repository),
     links: LinkReader | None = Depends(get_link_reader),
+    vision: VisionService | None = Depends(get_request_vision),
 ) -> ChatService:
     """Chat with saved sessions, database-backed memory, the monitoring call log and link reading."""
     settings = get_settings()
@@ -115,4 +133,5 @@ def get_session_chat_service(
         sentiment, llm, repository=repo, memory=memory, monitoring=monitoring,
         check_in_streak=settings.check_in_streak, check_in_cooldown=settings.check_in_cooldown,
         links=links, link_memory_window=settings.link_memory_window, content_max_chars=settings.link_max_chars,
+        vision=vision,
     )
