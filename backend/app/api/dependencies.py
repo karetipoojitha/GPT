@@ -19,6 +19,7 @@ from app.models.user import AuthSession, User
 from app.services.auth_service import AuthService
 from app.services.chat_service import ChatService
 from app.services.link_reader import LinkReader
+from app.services.speech_service import SpeechService
 from app.services.vision_service import VisionService
 from app.services.llm_service import LLMService
 from app.services.memory_service import MemoryService
@@ -33,6 +34,7 @@ __all__ = [
     "get_session_chat_service",
     "get_link_reader",
     "get_vision_service",
+    "get_speech_service",
     "get_monitoring_repository",
     "get_auth_service",
     "get_current_session",
@@ -61,6 +63,13 @@ def get_link_reader() -> LinkReader | None:
         max_chars=s.link_max_chars, max_bytes=s.link_max_bytes,
         timeout=s.link_timeout_seconds, max_links=s.link_max_per_message,
     )
+
+
+@lru_cache
+def get_speech_service() -> SpeechService | None:
+    """Turns recordings into text with TRANSCRIBE_MODEL (None when it's empty)."""
+    settings = get_settings()
+    return SpeechService(settings) if settings.transcribe_model else None
 
 
 @lru_cache
@@ -108,6 +117,14 @@ def get_request_vision(
 ) -> VisionService | None:
     """The vision service for this request, logging its calls for the monitoring page."""
     return vision.with_log(monitoring.add_call) if vision is not None else None
+
+
+def get_request_speech(
+    speech: SpeechService | None = Depends(get_speech_service),
+    monitoring: MonitoringRepository = Depends(get_monitoring_repository),
+) -> SpeechService | None:
+    """The speech service for this request, logging its calls for the monitoring page."""
+    return speech.with_log(monitoring.add_call) if speech is not None else None
 
 
 def get_chat_service(

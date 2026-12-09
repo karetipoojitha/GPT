@@ -1493,3 +1493,54 @@ label .hint {
   white-space: nowrap;
   max-width: 320px;
 }
+
+/* ---------- voice messages ---------- */
+.mic {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+}
+.mic:disabled {
+  opacity: 0.5;
+}
+.mic.active {
+  color: var(--danger);
+}
+.recording {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.recording .link {
+  margin-left: auto;
+}
+.rec-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: rec-pulse 1.2s ease-in-out infinite;
+}
+@keyframes rec-pulse {
+  50% { opacity: 0.3; }
+}
+.mic .spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: mic-spin 0.8s linear infinite;
+}
+@keyframes mic-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-dot, .mic .spinner { animation: none; }
+}

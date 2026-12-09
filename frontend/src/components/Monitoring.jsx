@@ -404,6 +404,7 @@ export default function Monitoring({ onOpenChat, onOpenSidebar }) {
                   note={[
                     c.avg_tokens_per_reply != null ? `${compact(c.avg_tokens_per_reply)} per reply` : '',
                     c.vision_calls ? `+ ${compact(c.vision_tokens)} reading ${c.vision_calls} ${c.vision_calls === 1 ? 'picture' : 'pictures'}` : '',
+                    c.speech_calls ? `${c.speech_calls} voice ${c.speech_calls === 1 ? 'message' : 'messages'}` : '',
                   ].filter(Boolean).join(' · ')} />
                 <StatTile label="Users satisfied" value={percent(f.satisfaction)}
                   note={f.up + f.down ? `👍 ${f.up} · 👎 ${f.down}` : 'No feedback yet'} />

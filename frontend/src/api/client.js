@@ -69,6 +69,24 @@ function streamMessage(id, message, files, handlers) {
   return readStream(`/sessions/${seg(id)}/messages/stream`, { message, files }, handlers)
 }
 
+// Send a voice recording (a Blob) to be turned into text; resolves with { text, language, duration }.
+async function transcribe(blob) {
+  let response
+  try {
+    response = await fetch(`${BASE_URL}/voice/transcribe`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': blob.type || 'audio/webm' },
+      body: blob,
+    })
+  } catch {
+    throw new Error('Cannot reach the backend. Is it running on port 8000?')
+  }
+  if (response.status === 401) window.dispatchEvent(new Event(LOGGED_OUT_EVENT))
+  if (!response.ok) await throwResponseError(response)
+  return response.json()
+}
+
 // Send a file's raw bytes to be read; resolves with { name, kind, title, text, truncated, note, ok }.
 // It's not a form upload, so the backend needs no extra package to receive it.
 async function readFile(file) {
@@ -183,6 +201,7 @@ export const api = {
   streamMessage,
   redoMessage,
   readFile,
+  transcribe,
 
   // Mood analytics dashboard (Phase 6). days = 0 means all time.
   dashboard: ({ days, sessionId }) => {

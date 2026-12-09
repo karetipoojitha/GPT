@@ -99,6 +99,13 @@ class Settings(BaseSettings):
     vision_max_pages: int = Field(default=3, ge=1, le=20)    # pages of a PDF read as pictures
     vision_max_tokens: int = Field(default=2000, ge=100, le=16000)
 
+    # ---------- Voice messages ----------
+    # Speech-to-text model, same provider and key as the chat model (Azure: deployment name).
+    # Empty = the microphone button is turned off.
+    transcribe_model: str | None = "whisper-large-v3-turbo"
+    transcribe_language: str | None = None    # e.g. "en"; empty = detect the language
+    voice_max_bytes: int = Field(default=10_000_000, ge=10_000)   # about 10 minutes of browser audio
+
     # Biggest file that can be attached to a message (PDF, Word, text, CSV, images).
     file_max_bytes: int = Field(default=10_000_000, ge=100_000, le=100_000_000)
     # With linked content in the prompt, only this many earlier messages are sent as memory.

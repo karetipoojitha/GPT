@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { useLiveMood } from '../hooks/useLiveMood'
+import { MAX_SECONDS, useVoiceRecorder } from '../hooks/useVoiceRecorder'
 import { moodOf, pct } from '../mood'
-import { PaperclipIcon, SendIcon } from './Icons'
+import { MicIcon, PaperclipIcon, SendIcon, StopIcon } from './Icons'
 
 const MAX_LENGTH = 4000 // same limit as the backend (MAX_MESSAGE_LENGTH)
 const MAX_FILES = 2 // same limit as the backend
@@ -29,14 +30,23 @@ function FileChip({ file, onRemove }) {
   )
 }
 
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+
 // The message box: grows with the text, Enter sends, Shift+Enter adds a line.
-// 📎 (or dropping files on it) attaches PDF, Word, text and CSV files.
+// 📎 (or dropping files on it) attaches files; 🎤 records a voice message, which is turned
+// into text in the box, so it can be checked before sending.
 export default function Composer({ onSend, disabled, chatKey }) {
   const [text, setText] = useState('')
   const [files, setFiles] = useState([]) // { key, name, status: 'reading' | 'ready' | 'error', result?, error? }
   const [dragging, setDragging] = useState(false)
   const ref = useRef(null)
   const picker = useRef(null)
+  const voice = useVoiceRecorder((spoken) => {
+    setText((current) => (current.trim() ? `${current.trimEnd()} ${spoken}` : spoken))
+    ref.current?.focus()
+  })
+  const recording = voice.state === 'recording'
+  const transcribing = voice.state === 'transcribing'
 
   // Grow the box with its content, up to a limit set in CSS.
   useEffect(() => {
@@ -73,7 +83,7 @@ export default function Composer({ onSend, disabled, chatKey }) {
   const trimmed = text.trim()
   const tooLong = trimmed.length > MAX_LENGTH
   const reading = files.some((f) => f.status === 'reading')
-  const canSend = !disabled && !tooLong && !reading && (trimmed.length > 0 || files.length > 0)
+  const canSend = !disabled && !tooLong && !reading && voice.state === 'idle' && (trimmed.length > 0 || files.length > 0)
 
   const submit = (e) => {
     e?.preventDefault()
@@ -150,6 +160,13 @@ export default function Composer({ onSend, disabled, chatKey }) {
               e.target.value = '' // so picking the same file again still works
             }}
           />
+          {recording ? (
+            <div className="recording" role="status" aria-live="polite">
+              <span className="rec-dot" aria-hidden="true" />
+              Recording {clock(voice.seconds)} <span className="sub">/ {clock(MAX_SECONDS)}</span>
+              <button type="button" className="link" onClick={voice.cancel}>Cancel</button>
+            </div>
+          ) : (
           <textarea
             id="message-input"
             ref={ref}
@@ -157,21 +174,42 @@ export default function Composer({ onSend, disabled, chatKey }) {
             value={text}
             placeholder={files.length ? 'Ask about the file (or just send)' : 'Message MoodGPT'}
             aria-label="Message MoodGPT"
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value)
+              voice.error && voice.clearError()
+            }}
             onKeyDown={(e) => {
               // isComposing: don't send while typing with an IME (e.g. Japanese input).
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) submit(e)
             }}
+            readOnly={transcribing}
           />
+          )}
+          {voice.supported && (
+            <button
+              type="button"
+              className={`icon-btn mic${recording ? ' active' : ''}`}
+              onClick={recording ? voice.stop : voice.start}
+              disabled={disabled || transcribing}
+              aria-label={recording ? 'Stop recording' : 'Record a voice message'}
+              title={recording ? 'Stop and turn into text' : transcribing ? 'Turning your voice into text…' : 'Record a voice message'}
+            >
+              {recording ? <StopIcon /> : transcribing ? <span className="spinner" aria-hidden="true" /> : <MicIcon />}
+            </button>
+          )}
           <button type="submit" className="send" disabled={!canSend} aria-label="Send message">
             <SendIcon />
           </button>
         </div>
       </div>
-      <p className={`composer-hint${tooLong ? ' error' : ''}`}>
+      <p className={`composer-hint${tooLong || voice.error ? ' error' : ''}`}>
         {tooLong
           ? `Too long: ${trimmed.length} / ${MAX_LENGTH} characters`
-          : 'MoodGPT adapts its tone to your mood. It can make mistakes.'}
+          : voice.error
+            ? voice.error
+            : transcribing
+              ? 'Turning your voice into text…'
+              : 'MoodGPT adapts its tone to your mood. It can make mistakes.'}
       </p>
     </form>
   )

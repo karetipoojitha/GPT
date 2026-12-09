@@ -48,6 +48,7 @@ class CallStats(BaseModel):
     judge_tokens: int
     vision_calls: int = 0      # pictures read by the vision model (images, PDFs without text)
     vision_tokens: int = 0
+    speech_calls: int = 0      # voice messages turned into text
 
 
 class Comment(BaseModel):

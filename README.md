@@ -92,6 +92,17 @@ keeping conversation history, visualising sentiment trends, and monitoring LLM q
 - If the AI service still says a request is too big (HTTP 413), MoodGPT halves the attached content
   and tries once more before giving up.
 
+**Voice messages**
+- Click 🎤 in the message box, speak, and click ■ to stop (it stops by itself after 2 minutes;
+  Cancel throws the recording away). The words appear in the box, so you can fix any mistake
+  before sending; from there it's a normal message, mood analysis included.
+- The browser records with its own `MediaRecorder` (no plugin); the backend sends the recording to
+  `TRANSCRIBE_MODEL` (default Groq's `whisper-large-v3-turbo`, free on the Groq plan) and returns
+  the text. Recordings are never stored. The language is detected automatically unless
+  `TRANSCRIBE_LANGUAGE` is set.
+- The browser asks for microphone permission the first time. It only allows the microphone on
+  `localhost` or HTTPS sites.
+
 **Pictures: images and PDFs without text**
 - Attach a screenshot or photo (`.png`, `.jpg`, `.jpeg`, `.webp`), or a link to one, and MoodGPT
   reads the text in it and describes the rest.
@@ -374,6 +385,7 @@ cookie except `health`, `auth/status`, `auth/setup` and `auth/login`. 🔒 = adm
 | POST | `/api/sessions/{id}/messages/stream` | Same body and result, streamed as Server-Sent Events: `mood`, then many `token` (`{"text"}`), then `done` (same data as above) or `error` (`{"detail", "status"}`). The chat UI uses this one |
 | POST | `/api/sessions/{id}/messages/{reply_id}/redo/stream` | `{}` regenerates the latest reply; `{"message": "..."}` edits the latest message and resends it. Streamed like the endpoint above. 409 if `reply_id` isn't the chat's latest reply |
 | POST | `/api/files/read?filename=report.pdf` | Body: the file's raw bytes. Returns its text: `{name, kind, title, text, truncated, note, ok}`. Send that back in `files` with `/messages/stream` (`{"message": "...", "files": [...]}`, at most 2) |
+| POST | `/api/voice/transcribe` | Body: the recording's raw bytes, `Content-Type` its type (e.g. `audio/webm`). Returns `{text, language, duration}` |
 | GET / PUT | `/api/checkin/settings` | Your daily check-in time: `{"time": "21:00"}`, or `{"time": null}` for off |
 | POST | `/api/checkin/today?tz_offset=-330` | Creates today's check-in chat if it's due; returns `{"session": ...}` or `{"session": null}`. `tz_offset` is the browser's `getTimezoneOffset()` |
 | PUT | `/api/messages/{id}/feedback` | `{"rating": 1 \| -1, "comment": "..."}` 👍/👎 on a reply |
