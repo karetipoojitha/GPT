@@ -226,7 +226,7 @@ export const api = {
 
   // Daily mood check-in. time is "21:00" (local time) or null for off.
   checkinSettings: () => request('/checkin/settings'),
-  saveCheckinSettings: (time) => request('/checkin/settings', json('PUT', { time })),
+  saveCheckinSettings: (settings) => request('/checkin/settings', json('PUT', settings)), // { time?, follow_ups? }
   // Creates today's check-in chat if it's due; returns { session } (session is null otherwise).
   checkinToday: () => request(`/checkin/today?tz_offset=${new Date().getTimezoneOffset()}`, { method: 'POST' }),
 }

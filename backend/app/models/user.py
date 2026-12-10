@@ -33,6 +33,8 @@ class User(Base):
     # and the local date ("2026-12-09") of the last check-in, so there's one per day.
     checkin_time: Mapped[str | None] = mapped_column(String(5))
     last_checkin_date: Mapped[str | None] = mapped_column(String(10))
+    # After a hard day, open the next day with a gentle follow-up (on unless turned off).
+    followups_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
 
     auth_sessions: Mapped[list[AuthSession]] = relationship(
         back_populates="user", cascade="all, delete-orphan"

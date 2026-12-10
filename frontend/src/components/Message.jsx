@@ -310,13 +310,19 @@ export default function Message({ message, pending = false, streaming = false, r
           </ReactMarkdown>
         </div>
         {message.support_type === 'crisis' && <SupportCard />}
-        {message.support_type === 'daily_checkin' ? (
-          // A fixed greeting from MoodGPT, not an AI reply: nothing to rate or regenerate.
+        {message.support_type === 'daily_checkin' || message.support_type === 'follow_up' ? (
+          // MoodGPT started this chat itself: there's no question to rate or regenerate.
           <div className="msg-actions">
             <span className="reply-meta">
-              <span className="check-in" title="Your daily mood check-in. Change its time under Account.">
-                💙 Daily check-in
-              </span>
+              {message.support_type === 'follow_up' ? (
+                <span className="check-in" title="Yesterday seemed hard, so MoodGPT checked in. You can turn this off under Account.">
+                  💙 Checking in after yesterday
+                </span>
+              ) : (
+                <span className="check-in" title="Your daily mood check-in. Change its time under Account.">
+                  💙 Daily check-in
+                </span>
+              )}
             </span>
           </div>
         ) : !streaming && (

@@ -3,12 +3,12 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import or_, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.db.database import utcnow
-from app.models.chat import DAILY_CHECKIN, Message
+from app.models.chat import PROACTIVE, Message
 from app.models.monitoring import Evaluation, Feedback, LLMCall
 
 
@@ -38,10 +38,10 @@ class MonitoringRepository:
     def replies(self, since: datetime | None = None) -> list[Message]:
         """Assistant replies, oldest first, with feedback and evaluation loaded in 2 extra queries
         (selectinload) instead of 2 per reply. Daily check-in greetings are fixed texts, not
-        AI replies, so they're left out."""
+        AI replies, so they're left out, and so are follow-ups (openers with no question to answer)."""
         stmt = (
             select(Message)
-            .where(Message.role == "assistant", Message.support_type.is_distinct_from(DAILY_CHECKIN))
+            .where(Message.role == "assistant", or_(Message.support_type.is_(None), Message.support_type.not_in(PROACTIVE)))
             .options(selectinload(Message.feedback), selectinload(Message.evaluation))
             .order_by(Message.id)
         )

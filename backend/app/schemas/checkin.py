@@ -9,9 +9,11 @@ TIME_RULE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
 class CheckinSettings(BaseModel):
-    """The user's daily check-in time in their local time ("21:00"), or null for off."""
+    """The user's daily check-in time in their local time ("21:00"), or null for off,
+    and whether MoodGPT follows up after a hard day (left out of a PUT = unchanged)."""
 
     time: str | None = Field(default=None, examples=["21:00"])
+    follow_ups: bool | None = None
 
     @field_validator("time")
     @classmethod

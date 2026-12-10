@@ -19,6 +19,8 @@ from app.db.database import Base, UTCDateTime, utcnow
 DEFAULT_TITLE = "New chat"
 # support_type of the greeting that starts a daily mood check-in chat (a fixed text, not an AI reply).
 DAILY_CHECKIN = "daily_checkin"
+FOLLOW_UP = "follow_up"                     # opener after a hard day (written by the AI)
+PROACTIVE = (DAILY_CHECKIN, FOLLOW_UP)      # chats MoodGPT starts itself: not replies to grade
 
 
 class ChatSession(Base):

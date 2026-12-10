@@ -218,7 +218,7 @@ function App({ user, onLogout }) {
 
       {checkin.ready && (
         <div className="toast" role="status">
-          <span>💙 Your daily check-in is ready.</span>
+          <span>💙 MoodGPT is checking in on you.</span>
           <button className="primary" onClick={checkin.open}>Open</button>
           <button className="icon-btn" onClick={checkin.dismiss} aria-label="Dismiss">✕</button>
         </div>

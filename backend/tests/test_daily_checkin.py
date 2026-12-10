@@ -77,10 +77,11 @@ def client(db_session, frustrated_service):
 
 
 def test_settings_round_trip(client):
-    assert client.get("/api/checkin/settings").json() == {"time": None}
-    assert client.put("/api/checkin/settings", json={"time": "21:00"}).json() == {"time": "21:00"}
-    assert client.get("/api/checkin/settings").json() == {"time": "21:00"}
-    assert client.put("/api/checkin/settings", json={"time": None}).json() == {"time": None}
+    assert client.get("/api/checkin/settings").json() == {"time": None, "follow_ups": True}     # on by default
+    assert client.put("/api/checkin/settings", json={"time": "21:00"}).json() == {"time": "21:00", "follow_ups": True}
+    assert client.put("/api/checkin/settings", json={"follow_ups": False}).json() == {"time": "21:00", "follow_ups": False}
+    assert client.get("/api/checkin/settings").json() == {"time": "21:00", "follow_ups": False}  # time kept
+    assert client.put("/api/checkin/settings", json={"time": None}).json() == {"time": None, "follow_ups": False}
 
 
 @pytest.mark.parametrize("bad", ["9pm", "24:00", "21:60", "21:0", ""])

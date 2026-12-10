@@ -7,16 +7,20 @@ function DailyCheckin() {
   const [saved, setSaved] = useState(undefined) // undefined = loading, null = off, "21:00" = on
   const [on, setOn] = useState(false)
   const [time, setTime] = useState('21:00')
+  const [followUps, setFollowUps] = useState(true)
+  const [savedFollowUps, setSavedFollowUps] = useState(true)
   const [message, setMessage] = useState(null) // { ok: bool, text }
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     api
       .checkinSettings()
-      .then(({ time: t }) => {
+      .then(({ time: t, follow_ups: f }) => {
         setSaved(t)
         setOn(t !== null)
         if (t) setTime(t)
+        setFollowUps(f)
+        setSavedFollowUps(f)
       })
       .catch((err) => setMessage({ ok: false, text: err.message }))
   }, [])
@@ -26,13 +30,15 @@ function DailyCheckin() {
     setBusy(true)
     setMessage(null)
     try {
-      const { time: t } = await api.saveCheckinSettings(on ? time : null)
+      const { time: t, follow_ups: f } = await api.saveCheckinSettings({ time: on ? time : null, follow_ups: followUps })
       setSaved(t)
+      setSavedFollowUps(f)
       setMessage({
         ok: true,
-        text: t
-          ? `Saved. Each day after ${t}, a check-in chat will be waiting for you in MoodGPT.`
-          : 'Daily check-ins are off.',
+        text: [
+          t ? `Saved. Each day after ${t}, a check-in chat will be waiting for you in MoodGPT.` : 'Daily check-ins are off.',
+          f ? 'After a hard day, MoodGPT will check in the next morning.' : 'Follow-ups after a hard day are off.',
+        ].join(' '),
       })
     } catch (err) {
       setMessage({ ok: false, text: err.message })
@@ -41,7 +47,7 @@ function DailyCheckin() {
     }
   }
 
-  const changed = saved !== undefined && (on ? time : null) !== saved
+  const changed = saved !== undefined && ((on ? time : null) !== saved || followUps !== savedFollowUps)
   return (
     <form className="card form" onSubmit={save}>
       <h2 className="card-title">Daily mood check-in</h2>
@@ -60,6 +66,14 @@ function DailyCheckin() {
           <input type="time" value={time} onChange={(e) => setTime(e.target.value)} required />
         </label>
       )}
+      <label className="check">
+        <input type="checkbox" checked={followUps} onChange={(e) => setFollowUps(e.target.checked)} disabled={saved === undefined} />
+        Check on me after a hard day
+      </label>
+      <p className="sub">
+        If yesterday&apos;s messages were mostly negative, MoodGPT opens a short, gentle follow-up the next
+        time you open it (from 6 am). It never starts more than one chat a day.
+      </p>
       {message && (
         <p className={message.ok ? 'form-ok' : 'auth-error'} role={message.ok ? 'status' : 'alert'}>
           {message.text}

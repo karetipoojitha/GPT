@@ -92,6 +92,17 @@ keeping conversation history, visualising sentiment trends, and monitoring LLM q
 - If the AI service still says a request is too big (HTTP 413), MoodGPT halves the attached content
   and tries once more before giving up.
 
+**Gentle follow-up after a hard day** (on by default; switch under **Account**)
+- If yesterday's messages were mostly negative (at least 2, mood score −30 or lower) and you
+  haven't written anything today, MoodGPT opens a chat the next time you open it (from 6 am your
+  time) with a short message that refers gently to yesterday and asks how you are now.
+- It's written by the AI (one call, about 500–900 tokens) in general words: no quoting, no
+  advice, and a reminder that a crisis helpline is always there if yesterday's messages mentioned
+  self-harm. If the AI call fails, a plain sentence is used instead.
+- It shares the daily check-in's slot, so MoodGPT never starts more than one chat a day; with a
+  check-in time set, the follow-up replaces that day's greeting. Follow-ups aren't graded as
+  replies on the Monitoring page.
+
 **Mood insights** (on the Mood dashboard)
 - **Your week:** an AI-written reflection on the last 7 days of your messages (all chats): how the
   week went, what came up most, what seemed to help, and one small idea for the week ahead. It's
