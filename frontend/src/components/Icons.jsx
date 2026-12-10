@@ -69,3 +69,14 @@ export const StarIcon = ({ filled = false }) => (
     <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />
   </svg>
 )
+export const LogoutIcon = () => (
+  <svg {...base}><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" /></svg>
+)
+// The MoodGPT logo: a speech bubble with a smile, on the brand colour (styled in App.css).
+export const BrandMark = ({ size = 28 }) => (
+  <svg className="brand-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+    <rect className="bm-bg" width="32" height="32" rx="9" />
+    <path className="bm-bubble" d="M8.5 11.5a3.5 3.5 0 0 1 3.5-3.5h8a3.5 3.5 0 0 1 3.5 3.5v5.5a3.5 3.5 0 0 1-3.5 3.5h-4.2L11.5 24v-3.6a3.5 3.5 0 0 1-3-3.4z" />
+    <path className="bm-smile" d="M12.8 14.6q3.2 2.6 6.4 0" />
+  </svg>
+)

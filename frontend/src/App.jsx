@@ -200,6 +200,7 @@ function App({ user, onLogout }) {
                   <Message
                     key={m.id}
                     message={m}
+                    latest={i === chat.messages.length - 1}
                     replyTo={m.role === 'assistant' ? chat.messages[i - 1] : null}
                     onRegenerate={latest && m.role === 'assistant' ? () => chat.regenerate(...pair) : null}
                     onEdit={latest && m.role === 'user' ? (text) => chat.edit(...pair, text) : null}

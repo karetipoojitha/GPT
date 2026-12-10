@@ -33,12 +33,15 @@ export default function MoodBadge({ message }) {
   return (
     <div className="analysis">
       <div className="analysis-line">
-        <span className={`mood mood-${message.emotion.toLowerCase()}`}>
+        {/* One pill: the emotion, then the sentiment. Confidence shows on hover. */}
+        <span className={`mood mood-${message.emotion.toLowerCase()}`}
+          title={`Emotion ${message.emotion} ${pct(message.emotion_confidence)} · Sentiment ${message.sentiment} ${pct(message.sentiment_confidence)}`}>
           <span aria-hidden="true">{emoji}</span>
-          {message.emotion} {pct(message.emotion_confidence)}
-        </span>
-        <span className={`sentiment sentiment-${message.sentiment.toLowerCase()}`}>
-          {message.sentiment} {pct(message.sentiment_confidence)}
+          {message.emotion}
+          {/* "Neutral · Neutral" says nothing new: the sentiment only shows when it adds something. */}
+          {message.sentiment !== message.emotion && (
+            <span className={`mood-sentiment sentiment-${message.sentiment.toLowerCase()}`}>· {message.sentiment}</span>
+          )}
         </span>
         {message.emotion_scores && (
           <button className="link-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>

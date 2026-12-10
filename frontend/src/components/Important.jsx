@@ -4,7 +4,10 @@ import remarkGfm from 'remark-gfm'
 import { api } from '../api/client'
 import { moodOf } from '../mood'
 import { MenuIcon, StarIcon } from './Icons'
-import { longDate } from './viz'
+
+// A full timestamp from the backend -> "Thu, 10 Dec, 14:05" in the user's own time zone.
+const when = (iso) =>
+  new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 const LONG = 500 // longer messages are folded until "Show more" is clicked
 const FILTERS = [
@@ -43,7 +46,7 @@ function ImportantItem({ item, onOpen, onRemove }) {
         </span>
         <span className="sub">
           in <button className="link-btn" onClick={() => onOpen(item)}>{item.session_title}</button>
-          {' · '}{longDate(item.created_at)}
+          {' · '}{when(item.created_at)}
         </span>
       </div>
       <div className={`important-text${long && !expanded ? ' folded' : ''}`}>

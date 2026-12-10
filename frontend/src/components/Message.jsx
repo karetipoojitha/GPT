@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { api } from '../api/client'
-import { CheckIcon, CopyIcon, PencilIcon, RegenerateIcon, StarIcon, ThumbDownIcon, ThumbUpIcon } from './Icons'
+import { BrandMark, CheckIcon, CopyIcon, PencilIcon, RegenerateIcon, StarIcon, ThumbDownIcon, ThumbUpIcon } from './Icons'
 import MoodBadge from './MoodBadge'
 import { moodOf } from '../mood'
 
@@ -202,16 +202,19 @@ function ReplyMeta({ message, replyTo }) {
     const split = message.prompt_tokens != null ? ` (${message.prompt_tokens} in, ${message.completion_tokens} out)` : ''
     parts.push(`${message.total_tokens} tokens${split}`)
   }
-  const title = message.model ? `Model: ${message.model}` : undefined
+  // The technical numbers stay out of the way: they show when hovering the tone.
+  const details = [message.model && `Model: ${message.model}`, parts.join(' · ')].filter(Boolean).join(' · ')
   return (
-    <span className="reply-meta" title={title}>
-      {replyTo?.emotion && <span className="tone">Tone: {moodOf(replyTo.emotion).tone}</span>}
+    <span className="reply-meta">
+      {replyTo?.emotion && (
+        <span className="tone" title={details || undefined}>Tone: {moodOf(replyTo.emotion).tone}</span>
+      )}
       {message.support_type === 'check_in' && (
         <span className="check-in" title="You've seemed to be having a hard time for a few messages, so MoodGPT checked in on you.">
           💙 Check-in
         </span>
       )}
-      {parts.length > 0 && <span>{parts.join(' · ')}</span>}
+      {!replyTo?.emotion && details && <span className="tone" title={details}>Details</span>}
     </span>
   )
 }
@@ -333,11 +336,12 @@ function UserMessage({ message, pending, onEdit }) {
 
 // streaming: the reply is still being written, so it has no buttons yet (nothing is saved).
 // onRegenerate / onEdit are only given for the latest exchange (redoing older ones isn't supported).
-export default function Message({ message, pending = false, streaming = false, replyTo = null, onRegenerate = null, onEdit = null }) {
+// latest: the newest message in the chat; its buttons always show (older ones show them on hover).
+export default function Message({ message, pending = false, streaming = false, latest = false, replyTo = null, onRegenerate = null, onEdit = null }) {
   if (message.role === 'user') return <UserMessage message={message} pending={pending} onEdit={onEdit} />
   return (
-    <div className={`msg assistant${streaming ? ' streaming' : ''}`} data-message-id={message.id}>
-      <div className="avatar" aria-hidden="true">M</div>
+    <div className={`msg assistant${streaming ? ' streaming' : ''}${latest ? ' latest' : ''}`} data-message-id={message.id}>
+      <div className="avatar" aria-hidden="true"><BrandMark size={28} /></div>
       <div className="assistant-body" aria-busy={streaming || undefined}>
         <div className="markdown">
           {/* react-markdown builds React elements, never raw HTML, so replies can't inject scripts. */}
@@ -384,7 +388,7 @@ export default function Message({ message, pending = false, streaming = false, r
 export function TypingIndicator({ status = null }) {
   return (
     <div className="msg assistant">
-      <div className="avatar" aria-hidden="true">M</div>
+      <div className="avatar" aria-hidden="true"><BrandMark size={28} /></div>
       <div className="typing" role="status" aria-label={status ?? 'MoodGPT is replying'}>
         <span /><span /><span />
         {status && <em className="typing-status">{status}</em>}

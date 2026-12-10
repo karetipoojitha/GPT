@@ -1,3 +1,5 @@
+import { BrandMark } from './Icons'
+
 // The "New chat" screen, with example prompts in different moods.
 const SUGGESTIONS = [
   { mood: 'Confused', text: "I don't understand how decorators work in Python" },
@@ -9,6 +11,7 @@ const SUGGESTIONS = [
 export default function EmptyState({ onPick, disabled }) {
   return (
     <div className="empty">
+      <div className="empty-mark"><BrandMark size={52} /></div>
       <h1>How are you feeling today?</h1>
       <p>Ask anything. MoodGPT reads the mood of each message and adjusts its tone to match.</p>
       <div className="suggestions">

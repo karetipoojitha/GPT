@@ -2,17 +2,26 @@
    the second in dark mode, following the operating system's setting. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #212121);
-  --sidebar: light-dark(#f9f9f9, #171717);
-  --ink: light-dark(#0d0d0d, #ececec);
-  --muted: light-dark(#5d5d5d, #b4b4b4);
-  --line: light-dark(#e5e5e5, #383838);
-  --hover: light-dark(#ececec, #2a2a2a);
-  --bubble: light-dark(#f1f1f1, #303030);
-  --input: light-dark(#ffffff, #303030);
-  --code: light-dark(#f6f6f6, #171717);
-  --accent: light-dark(#0d0d0d, #ececec);
-  --accent-ink: light-dark(#ffffff, #0d0d0d);
+  --bg: light-dark(#ffffff, #1c1d21);
+  --sidebar: light-dark(#f7f7f9, #15161a);
+  --ink: light-dark(#16181d, #ececf1);
+  --muted: light-dark(#5b6170, #a7abb7);
+  --line: light-dark(#e6e7eb, #34363d);
+  --hover: light-dark(#eeeff3, #2a2c33);
+  --bubble: light-dark(#eef0ff, #2b2e4a);
+  --input: light-dark(#ffffff, #26282e);
+  --code: light-dark(#f6f7f9, #15161a);
+
+  /* The one brand colour (calm indigo): buttons, active items, links, focus rings.
+     Change these two lines to re-colour the whole app. */
+  --brand: light-dark(#4f46e5, #8b93ff);
+  --brand-ink: light-dark(#ffffff, #12142b);
+  --brand-soft: color-mix(in srgb, var(--brand) 12%, var(--bg));
+  --accent: var(--brand);
+  --accent-ink: var(--brand-ink);
+
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06);
+  --shadow-md: 0 4px 18px rgb(16 24 40 / 0.08);
   --danger: light-dark(#d1242f, #ff6b6b);
 
   /* One colour per MoodGPT emotion, used by the mood badges. */
@@ -23,7 +32,8 @@
   --confused: light-dark(#6b46c1, #b794f4);
   --neutral: light-dark(#718096, #a0aec0);
 
-  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
   color: var(--ink);
   background: var(--bg);
 }
@@ -56,6 +66,6 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid var(--confused);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }

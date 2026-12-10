@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChartIcon, PencilIcon, PlusIcon, PulseIcon, StarIcon, TrashIcon, UserIcon, UsersIcon } from './Icons'
+import { BrandMark, ChartIcon, LogoutIcon, PencilIcon, PlusIcon, PulseIcon, StarIcon, TrashIcon, UsersIcon } from './Icons'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -107,7 +107,7 @@ export default function Sidebar({ sessions, loading, error, activeId, open, dash
     <>
       <aside className={`sidebar${open ? ' open' : ''}`} aria-label="Chats">
         <div className="sidebar-top">
-          <span className="brand">MoodGPT</span>
+          <span className="brand"><BrandMark size={28} /> MoodGPT</span>
           <button className="new-chat" onClick={onNewChat}>
             <PlusIcon /> New chat
           </button>
@@ -169,10 +169,13 @@ export default function Sidebar({ sessions, loading, error, activeId, open, dash
           <div className="account-row">
             <button className={`nav-link${page === 'account' ? ' active' : ''}`} onClick={() => onOpenPage('account')}
               aria-current={page === 'account' ? 'page' : undefined} title="Account and password">
-              <UserIcon /> <span className="account-name">{user.username}</span>
+              <span className="user-avatar" aria-hidden="true">{user.username.slice(0, 1).toUpperCase()}</span>
+              <span className="account-name">{user.username}</span>
               {user.is_admin && <span className="role-badge">Admin</span>}
             </button>
-            <button className="logout" onClick={onLogout}>Log out</button>
+            <button className="logout" onClick={onLogout} aria-label="Log out" title="Log out">
+              <LogoutIcon />
+            </button>
           </div>
         </div>
       </aside>

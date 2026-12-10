@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api/client'
+import { BrandMark } from './Icons'
 
 // The login screen. On the very first start (no accounts yet) it creates the admin account.
 export default function Login({ setup, onLoggedIn }) {
@@ -29,7 +30,7 @@ export default function Login({ setup, onLoggedIn }) {
   return (
     <div className="auth-page">
       <form className="auth-card" onSubmit={submit}>
-        <h1>MoodGPT</h1>
+        <h1 className="auth-brand"><BrandMark size={36} /> MoodGPT</h1>
         {setup ? (
           <p className="sub">
             Welcome! Create the <strong>admin account</strong>. The admin can add other users and see LLM

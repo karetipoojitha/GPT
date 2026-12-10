@@ -20,9 +20,13 @@
   gap: 10px;
 }
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-weight: 700;
-  font-size: 18px;
-  padding: 4px 8px;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  padding: 6px 6px 8px;
 }
 .new-chat {
   display: flex;
@@ -33,10 +37,13 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--bg);
+  box-shadow: var(--shadow-sm);
+  font-size: 14px;
   font-weight: 600;
 }
 .new-chat:hover {
-  background: var(--hover);
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+  color: var(--brand);
 }
 .session-list {
   flex: 1;
@@ -44,10 +51,12 @@
   padding: 0 8px 16px;
 }
 .session-list h2 {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--muted);
-  margin: 16px 8px 4px;
+  margin: 18px 8px 6px;
 }
 .session-list ul {
   list-style: none;
@@ -146,12 +155,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
-  min-height: 52px;
+  padding: 10px 20px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
 }
 .chat-title {
   flex: 1;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   margin: 0;
   white-space: nowrap;
@@ -180,9 +190,9 @@
 .thread-inner {
   max-width: 768px;
   margin: 0 auto;
-  padding: 16px 20px 32px;
+  padding: 28px 20px 32px;
   display: grid;
-  gap: 24px;
+  gap: 28px;
 }
 .sub {
   color: var(--muted);
@@ -203,7 +213,7 @@
 .bubble {
   background: var(--bubble);
   padding: 10px 16px;
-  border-radius: 18px;
+  border-radius: 18px 18px 6px 18px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.5;
@@ -219,12 +229,8 @@
 .avatar {
   width: 30px;
   height: 30px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
   display: grid;
   place-items: center;
-  font-weight: 700;
-  font-size: 14px;
 }
 .msg-actions {
   display: flex;
@@ -274,18 +280,35 @@
   padding: 0;
   overflow-wrap: normal;
 }
+/* Tables: a rounded frame, a shaded header row and light lines between rows. */
 .markdown table {
-  border-collapse: collapse;
   display: block;
+  width: fit-content;
+  max-width: 100%;
   overflow-x: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 0.4em 0 0.9em;
+  font-size: 14px;
+  line-height: 1.45;
 }
 .markdown th,
 .markdown td {
-  border: 1px solid var(--line);
-  padding: 6px 10px;
+  padding: 7px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.markdown th {
+  background: var(--code);
+  font-weight: 600;
+}
+.markdown tr:last-child td {
+  border-bottom: 0;
 }
 .markdown a {
-  color: var(--sad);
+  color: var(--brand);
 }
 
 /* Typing indicator: three dots that pulse in turn */
@@ -346,8 +369,9 @@
   border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
   background: color-mix(in srgb, var(--c) 10%, transparent);
   border-radius: 999px;
-  padding: 2px 10px;
+  padding: 3px 10px;
   white-space: nowrap;
+  cursor: default;
 }
 .mood-dot {
   width: 7px;
@@ -356,7 +380,7 @@
   background: var(--c);
 }
 .mood-sentiment {
-  font-weight: 400;
+  font-weight: 500;
   color: var(--muted);
 }
 .mood-happy { --c: var(--happy); }
@@ -375,8 +399,14 @@
   align-content: center;
   text-align: center;
 }
+.empty-mark {
+  display: grid;
+  justify-content: center;
+  margin-bottom: 18px;
+}
 .empty h1 {
   font-size: clamp(26px, 4vw, 32px);
+  letter-spacing: -0.02em;
   margin: 0 0 8px;
 }
 .empty p {
@@ -397,12 +427,15 @@
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--bg);
+  box-shadow: var(--shadow-sm);
   font-size: 14px;
   line-height: 1.4;
   text-align: left;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 .suggestions button:hover:not(:disabled) {
-  background: var(--hover);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  box-shadow: var(--shadow-md);
 }
 
 /* ---------- Composer ---------- */
@@ -418,12 +451,13 @@
   gap: 8px;
   background: var(--input);
   border: 1px solid var(--line);
-  border-radius: 26px;
+  border-radius: 24px;
   padding: 8px 8px 8px 18px;
-  box-shadow: 0 2px 12px rgb(0 0 0 / 0.06);
+  box-shadow: var(--shadow-md);
 }
 .composer-box:focus-within {
-  border-color: var(--muted);
+  border-color: color-mix(in srgb, var(--brand) 55%, var(--line));
+  box-shadow: var(--shadow-md), 0 0 0 3px color-mix(in srgb, var(--brand) 14%, transparent);
 }
 .composer textarea {
   flex: 1;
@@ -449,7 +483,8 @@
   place-items: center;
 }
 .send:disabled {
-  opacity: 0.3;
+  background: var(--hover);
+  color: var(--muted);
 }
 .composer-hint {
   font-size: 12px;
@@ -638,7 +673,7 @@
   font-weight: 600;
 }
 .check-in {
-  color: var(--sad);
+  color: var(--brand);
   font-weight: 600;
   cursor: help;
 }
@@ -716,12 +751,17 @@
   background: none;
   color: var(--ink);
   font: inherit;
+  font-size: 14px;
   text-align: left;
   cursor: pointer;
 }
-.nav-link:hover,
-.nav-link.active {
+.nav-link:hover {
   background: var(--hover);
+}
+.nav-link.active {
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 600;
 }
 
 /* ---------- Mood dashboard (Phase 6) ---------- */
@@ -812,7 +852,9 @@
 .card {
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 16px;
+  background: var(--bg);
+  box-shadow: var(--shadow-sm);
+  padding: 18px;
   display: grid;
   gap: 12px;
 }
@@ -1025,12 +1067,16 @@
   justify-self: start;
   font: inherit;
   font-size: 14px;
-  padding: 7px 14px;
+  font-weight: 600;
+  padding: 8px 16px;
   border: 0;
   border-radius: 10px;
   background: var(--accent);
   color: var(--accent-ink);
   cursor: pointer;
+}
+.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, var(--ink));
 }
 .primary:disabled {
   opacity: 0.5;
@@ -1134,14 +1180,21 @@
   width: min(400px, 100%);
   display: grid;
   gap: 12px;
-  padding: 28px;
+  padding: 32px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--bg);
+  box-shadow: var(--shadow-md);
 }
 .auth-card h1 {
   margin: 0;
   font-size: 24px;
+}
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  letter-spacing: -0.01em;
 }
 .auth-card .sub {
   margin: 0;
@@ -1201,7 +1254,7 @@ label .hint {
 /* ---------- Sidebar footer: account ---------- */
 .sidebar-footer {
   border-top: 1px solid var(--line);
-  padding: 8px;
+  padding: 10px 8px;
   display: grid;
   gap: 2px;
 }
@@ -1227,11 +1280,10 @@ label .hint {
 }
 .logout {
   flex-shrink: 0;
+  display: grid;
   border: 0;
   background: none;
   color: var(--muted);
-  font: inherit;
-  font-size: 13px;
   padding: 8px;
   border-radius: 8px;
   cursor: pointer;
@@ -1620,7 +1672,6 @@ label .hint {
 }
 .important-item {
   gap: 8px;
-  border-left: 4px solid var(--happy);
 }
 .important-head {
   display: flex;
@@ -1683,4 +1734,54 @@ label .hint {
     animation: none;
     box-shadow: 0 0 0 3px var(--happy);
   }
+}
+
+/* ---------- Brand & finishing touches ---------- */
+.brand-mark {
+  flex: none;
+  display: block;
+}
+.brand-mark .bm-bg {
+  fill: var(--brand);
+}
+.brand-mark .bm-bubble {
+  fill: var(--brand-ink);
+}
+.brand-mark .bm-smile {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+/* The signed-in user's initial, in the sidebar footer. */
+.user-avatar {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+}
+.tone {
+  cursor: help;
+}
+/* Older replies keep their buttons out of sight until hovered; the newest reply always shows
+   them. Pressed buttons (a star, a thumb) stay visible so their state is never hidden. */
+@media (hover: hover) {
+  .msg.assistant:not(.latest) .msg-actions :is(.icon-btn, .tone) {
+    transition: opacity 0.15s;
+  }
+  .msg.assistant:not(.latest):not(:hover):not(:focus-within) .msg-actions :is(.icon-btn:not([aria-pressed='true']), .tone) {
+    opacity: 0;
+  }
+}
+/* Slim, quiet scrollbars. */
+.thread,
+.session-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, LOGGED_OUT_EVENT } from '../api/client'
 import Login from './Login'
+import { BrandMark } from './Icons'
 
 // Decides what to show: first-time setup, the login screen, or the app.
 // The app only mounts after login, so each user starts with a clean state,
@@ -36,7 +37,7 @@ export default function AuthGate({ children }) {
     return (
       <div className="auth-page">
         <div className="auth-card">
-          <h1>MoodGPT</h1>
+          <h1 className="auth-brand"><BrandMark size={36} /> MoodGPT</h1>
           <p className="banner error" role="alert">{error}</p>
           <button className="primary" onClick={refresh}>Try again</button>
         </div>
