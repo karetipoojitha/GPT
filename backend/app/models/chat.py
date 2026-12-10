@@ -64,6 +64,8 @@ class Message(Base):
     # What was read from the links in this message (link_reader.LinkContent dicts), so
     # follow-up questions can use it and the UI can list the sources.
     context: Mapped[list | None] = mapped_column(JSON)
+    # When the user marked this message as important (⭐), or None. Any message, either role.
+    important_at: Mapped[datetime | None] = mapped_column(UTCDateTime, index=True)
 
     # ---- LLM metrics (assistant messages only) ----
     latency_ms: Mapped[int | None] = mapped_column(Integer)
@@ -84,6 +86,11 @@ class Message(Base):
     evaluation: Mapped[Evaluation | None] = relationship(  # noqa: F821
         back_populates="message", cascade="all, delete-orphan", uselist=False
     )
+
+    @property
+    def important(self) -> bool:
+        """True if the user starred this message. Read by MessageOut."""
+        return self.important_at is not None
 
     @property
     def rating(self) -> int | None:

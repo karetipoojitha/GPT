@@ -224,6 +224,10 @@ export const api = {
   },
   runEvaluation: () => request('/monitoring/evaluate', { method: 'POST' }),
 
+  // Important messages: star any message (yours or MoodGPT's), then find them all on one page.
+  setImportant: (messageId, important) => request(`/messages/${seg(messageId)}/important`, json('PUT', { important })),
+  listImportant: () => request('/important'),
+
   // Daily mood check-in. time is "21:00" (local time) or null for off.
   checkinSettings: () => request('/checkin/settings'),
   saveCheckinSettings: (settings) => request('/checkin/settings', json('PUT', settings)), // { time?, follow_ups? }

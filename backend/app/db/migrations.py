@@ -24,6 +24,7 @@ COLUMNS = [
     ("users", "last_checkin_date", "VARCHAR(10)"),
     ("messages", "context", "JSON", False),
     ("users", "followups_enabled", "BOOLEAN NOT NULL DEFAULT 1", False),
+    ("messages", "important_at", "DATETIME"),
 ]
 
 

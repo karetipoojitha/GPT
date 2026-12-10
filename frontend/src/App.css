@@ -1586,3 +1586,101 @@ label .hint {
   color: var(--muted);
   margin-bottom: 4px;
 }
+
+/* ---------- Important messages (⭐) ---------- */
+/* A marked star is gold and always visible (unmarked ones appear on hover, like the pencil). */
+.icon-btn.star.on {
+  color: var(--happy);
+  background: none;
+}
+@media (hover: hover) {
+  .msg.user .user-meta .icon-btn.star.on {
+    opacity: 1;
+  }
+}
+.dash-inner.important-page {
+  max-width: 760px;
+}
+.important-search {
+  flex: 1 1 200px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--input);
+  color: var(--ink);
+  font: inherit;
+}
+.important-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.important-item {
+  gap: 8px;
+  border-left: 4px solid var(--happy);
+}
+.important-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.important-who {
+  font-weight: 600;
+}
+.important-head .link-btn {
+  font-size: inherit;
+}
+.important-text .plain-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+/* Long messages are cut off with a fade until "Show more" is clicked. */
+.important-text.folded {
+  max-height: 9.6em;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+.important-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.important-actions .icon-btn.star {
+  margin-left: auto;
+}
+.empty-important {
+  text-align: center;
+  justify-items: center;
+}
+.empty-star {
+  margin: 0;
+  font-size: 40px;
+  color: var(--happy);
+}
+/* The message opened from the Important page glows briefly so it's easy to spot. */
+.msg.flash {
+  animation: flash 2.2s ease-out;
+  border-radius: 14px;
+}
+@keyframes flash {
+  0%,
+  40% {
+    box-shadow: 0 0 0 3px var(--happy);
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg.flash {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--happy);
+  }
+}

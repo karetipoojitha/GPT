@@ -63,3 +63,9 @@ export const MicIcon = () => (
 export const StopIcon = () => (
   <svg {...base}><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /></svg>
 )
+// filled: a marked (important) message shows a solid star.
+export const StarIcon = ({ filled = false }) => (
+  <svg {...base} fill={filled ? 'currentColor' : 'none'}>
+    <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />
+  </svg>
+)

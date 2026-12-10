@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { api } from '../api/client'
-import { CheckIcon, CopyIcon, PencilIcon, RegenerateIcon, ThumbDownIcon, ThumbUpIcon } from './Icons'
+import { CheckIcon, CopyIcon, PencilIcon, RegenerateIcon, StarIcon, ThumbDownIcon, ThumbUpIcon } from './Icons'
 import MoodBadge from './MoodBadge'
 import { moodOf } from '../mood'
 
@@ -21,6 +21,41 @@ function CopyButton({ text }) {
     <button className="icon-btn" onClick={copy} aria-label="Copy reply" title={copied ? 'Copied' : 'Copy'}>
       {copied ? <CheckIcon /> : <CopyIcon />}
     </button>
+  )
+}
+
+// ⭐ Mark a message as important. All marked messages are listed on the Important page.
+// The star changes straight away and goes back if saving fails.
+function StarButton({ message }) {
+  const [important, setImportant] = useState(Boolean(message.important))
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+  if (message.id == null) return null // not saved yet (still being written)
+
+  const toggle = async () => {
+    if (saving) return
+    const next = !important
+    setSaving(true)
+    setFailed(false)
+    setImportant(next)
+    try {
+      await api.setImportant(message.id, next)
+    } catch {
+      setImportant(!next)
+      setFailed(true)
+    } finally {
+      setSaving(false)
+    }
+  }
+  const label = important ? 'Remove from important' : 'Mark as important'
+  return (
+    <>
+      <button className={`icon-btn star${important ? ' on' : ''}`} onClick={toggle} disabled={saving}
+        aria-pressed={important} aria-label={label} title={label}>
+        <StarIcon filled={important} />
+      </button>
+      {failed && <span className="sub error-text">Couldn't save</span>}
+    </>
   )
 }
 
@@ -280,10 +315,11 @@ function UserMessage({ message, pending, onEdit }) {
     )
   }
   return (
-    <div className={`msg user${pending ? ' pending' : ''}`}>
+    <div className={`msg user${pending ? ' pending' : ''}`} data-message-id={message.id}>
       <div className="bubble">{message.content}</div>
       <Sources sources={message.sources} />
       <div className="user-meta">
+        {!pending && <StarButton message={message} />}
         {onEdit && (
           <button className="icon-btn" onClick={() => setEditing(true)} aria-label="Edit message" title="Edit and resend">
             <PencilIcon />
@@ -300,7 +336,7 @@ function UserMessage({ message, pending, onEdit }) {
 export default function Message({ message, pending = false, streaming = false, replyTo = null, onRegenerate = null, onEdit = null }) {
   if (message.role === 'user') return <UserMessage message={message} pending={pending} onEdit={onEdit} />
   return (
-    <div className={`msg assistant${streaming ? ' streaming' : ''}`}>
+    <div className={`msg assistant${streaming ? ' streaming' : ''}`} data-message-id={message.id}>
       <div className="avatar" aria-hidden="true">M</div>
       <div className="assistant-body" aria-busy={streaming || undefined}>
         <div className="markdown">
@@ -313,6 +349,7 @@ export default function Message({ message, pending = false, streaming = false, r
         {message.support_type === 'daily_checkin' || message.support_type === 'follow_up' ? (
           // MoodGPT started this chat itself: there's no question to rate or regenerate.
           <div className="msg-actions">
+            <StarButton message={message} />
             <span className="reply-meta">
               {message.support_type === 'follow_up' ? (
                 <span className="check-in" title="Yesterday seemed hard, so MoodGPT checked in. You can turn this off under Account.">
@@ -328,6 +365,7 @@ export default function Message({ message, pending = false, streaming = false, r
         ) : !streaming && (
           <div className="msg-actions">
             <CopyButton text={message.content} />
+            <StarButton message={message} />
             {onRegenerate && (
               <button className="icon-btn" onClick={onRegenerate} aria-label="Regenerate reply" title="Regenerate">
                 <RegenerateIcon />

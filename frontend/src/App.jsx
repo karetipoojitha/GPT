@@ -5,6 +5,7 @@ import Composer from './components/Composer'
 import Dashboard from './components/Dashboard'
 import Monitoring from './components/Monitoring'
 import EmptyState from './components/EmptyState'
+import Important from './components/Important'
 import { MenuIcon, PlusIcon } from './components/Icons'
 import Message, { TypingIndicator } from './components/Message'
 import Sidebar from './components/Sidebar'
@@ -42,7 +43,8 @@ const DASHBOARD = 'dashboard'
 const MONITORING = 'monitoring' // admin only
 const USERS = 'users' // admin only
 const ACCOUNT = 'account'
-const PAGES = [DASHBOARD, MONITORING, USERS, ACCOUNT]
+const IMPORTANT = 'important' // all starred messages
+const PAGES = [DASHBOARD, MONITORING, USERS, ACCOUNT, IMPORTANT]
 const readHash = () => {
   try {
     return decodeURIComponent(window.location.hash.slice(1)) || null
@@ -91,6 +93,13 @@ function App({ user, onLogout }) {
     setSidebarOpen(false)
   }
 
+  // Opened from the Important page: show the chat, then scroll to that message and make it glow.
+  const [focusId, setFocusId] = useState(null)
+  const openMessage = (item) => {
+    setFocusId(item.message_id)
+    openChat(item.session_id)
+  }
+
   const deleteChat = async (id) => {
     await sessions.remove(id)
     // Compare with the chat open now: the user may have switched while deleting.
@@ -108,6 +117,18 @@ function App({ user, onLogout }) {
     // 'auto' jumps instantly: smooth scrolling can't keep up with text arriving every frame.
     endRef.current?.scrollIntoView({ behavior: streaming ? 'auto' : 'smooth', block: 'end' })
   }, [chat.messages, chat.showPending])
+
+  // Runs after the scroll-to-bottom above, so it wins. Waits until the message is on screen.
+  useEffect(() => {
+    if (focusId == null) return undefined
+    const el = threadRef.current?.querySelector(`[data-message-id="${focusId}"]`)
+    if (!el) return undefined
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    el.classList.add('flash')
+    setFocusId(null)
+    const timer = setTimeout(() => el.classList.remove('flash'), 2500)
+    return () => clearTimeout(timer)
+  }, [focusId, chat.messages])
 
   const isEmpty = !chatId && !chat.showPending && !chat.error
   const busy = Boolean(chat.pending)
@@ -143,6 +164,8 @@ function App({ user, onLogout }) {
         <Monitoring onOpenChat={openChat} onOpenSidebar={() => setSidebarOpen(true)} />
       ) : page === USERS ? (
         <Users user={user} onOpenSidebar={() => setSidebarOpen(true)} />
+      ) : page === IMPORTANT ? (
+        <Important onOpenMessage={openMessage} onOpenSidebar={() => setSidebarOpen(true)} />
       ) : page === ACCOUNT ? (
         <Account user={user} onLogout={onLogout} onOpenSidebar={() => setSidebarOpen(true)} />
       ) : (

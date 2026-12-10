@@ -94,6 +94,33 @@ class ChatRepository:
             stmt = stmt.where(Message.id < before_id)
         return list(reversed(self.db.scalars(stmt).all()))
 
+    def get_message(self, message_id: int, user_id: int) -> Message | None:
+        """The message, or None if it doesn't exist or is in someone else's chat."""
+        message = self.db.get(Message, message_id)
+        if message is None or message.session.user_id != user_id:
+            return None
+        return message
+
+    def set_important(self, message: Message, important: bool) -> Message:
+        """Star or unstar a message. Starring again keeps the first time it was starred."""
+        if important and message.important_at is None:
+            message.important_at = utcnow()
+        elif not important:
+            message.important_at = None
+        self.db.commit()
+        return message
+
+    def list_important(self, user_id: int, limit: int = 500) -> list[tuple[Message, str]]:
+        """The user's starred messages, most recently starred first, with their chat's title."""
+        stmt = (
+            select(Message, ChatSession.title)
+            .join(ChatSession, ChatSession.id == Message.session_id)
+            .where(Message.important_at.is_not(None), ChatSession.user_id == user_id)
+            .order_by(Message.important_at.desc(), Message.id.desc())
+            .limit(limit)
+        )
+        return [(row[0], row[1]) for row in self.db.execute(stmt)]
+
     def count_messages(self, session_id: str) -> int:
         stmt = select(func.count(Message.id)).where(Message.session_id == session_id)
         return self.db.scalar(stmt) or 0

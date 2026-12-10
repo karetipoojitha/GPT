@@ -114,6 +114,7 @@ class MessageOut(BaseModel):
     model: str | None = None
     rating: int | None = None  # the user's 👍 (1) / 👎 (-1), Phase 7
     support_type: str | None = None  # "check_in" | "crisis" (mood check-ins & support)
+    important: bool = False  # starred by the user (⭐ Important page)
     # Links read for this user message; built from the stored `context`.
     sources: list[SourceOut] | None = Field(default=None, validation_alias="context")
 

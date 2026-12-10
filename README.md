@@ -103,6 +103,13 @@ keeping conversation history, visualising sentiment trends, and monitoring LLM q
   check-in time set, the follow-up replaces that day's greeting. Follow-ups aren't graded as
   replies on the Monitoring page.
 
+**Important messages** (⭐ in the sidebar)
+- Click the ☆ under any message, yours or MoodGPT's, to mark it as important; click again to unmark.
+- The **Important** page lists every marked message from all chats, most recently marked first, with
+  its chat and date. Filter by *My messages* / *MoodGPT's replies*, search them, or click
+  **Open in chat** to jump to the message (it glows briefly).
+- Regenerating or editing the latest exchange replaces those messages, so their stars go with them.
+
 **Mood insights** (on the Mood dashboard)
 - **Your week:** an AI-written reflection on the last 7 days of your messages (all chats): how the
   week went, what came up most, what seemed to help, and one small idea for the week ahead. It's
@@ -412,6 +419,8 @@ cookie except `health`, `auth/status`, `auth/setup` and `auth/login`. 🔒 = adm
 | POST | `/api/voice/transcribe` | Body: the recording's raw bytes, `Content-Type` its type (e.g. `audio/webm`). Returns `{text, language, duration}` |
 | GET / PUT | `/api/checkin/settings` | Your daily check-in time: `{"time": "21:00"}`, or `{"time": null}` for off |
 | POST | `/api/checkin/today?tz_offset=-330` | Creates today's check-in chat if it's due; returns `{"session": ...}` or `{"session": null}`. `tz_offset` is the browser's `getTimezoneOffset()` |
+| PUT | `/api/messages/{id}/important` | `{"important": true \| false}` mark or unmark any of your messages |
+| GET | `/api/important` | All your marked messages, most recently marked first, with their chat's title |
 | PUT | `/api/messages/{id}/feedback` | `{"rating": 1 \| -1, "comment": "..."}` 👍/👎 on a reply |
 | DELETE | `/api/messages/{id}/feedback` | Remove the 👍/👎 |
 | GET | `/api/dashboard?days=30&session_id=&tz_offset=-330` | Mood dashboard numbers. `days=0` = all time; `tz_offset` = the browser's `getTimezoneOffset()` |

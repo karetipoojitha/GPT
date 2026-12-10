@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChartIcon, PencilIcon, PlusIcon, PulseIcon, TrashIcon, UserIcon, UsersIcon } from './Icons'
+import { ChartIcon, PencilIcon, PlusIcon, PulseIcon, StarIcon, TrashIcon, UserIcon, UsersIcon } from './Icons'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -117,6 +117,13 @@ export default function Sidebar({ sessions, loading, error, activeId, open, dash
             aria-current={dashboardActive ? 'page' : undefined}
           >
             <ChartIcon /> Mood dashboard
+          </button>
+          <button
+            className={`nav-link${page === 'important' ? ' active' : ''}`}
+            onClick={() => onOpenPage('important')}
+            aria-current={page === 'important' ? 'page' : undefined}
+          >
+            <StarIcon /> Important
           </button>
           {user.is_admin && (
             <button
