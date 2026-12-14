@@ -379,7 +379,7 @@ database and fake LLMs, so they never touch `data/moodgpt.db` or spend API quota
 | `test_phase1.py` | API boots, health (incl. database problems), secrets never exposed or logged |
 | `test_sentiment_service.py`, `test_analysis_api.py`, `test_models_integration.py` | Emotion grouping, `/api/analyze`, real model predictions |
 | `test_llm_service.py`, `test_chat_api.py`, `test_llm_live.py` | Prompts per mood, memory window, LLM error mapping, one live call |
-| `test_repository_memory.py`, `test_sessions_api.py` | Sessions, messages, memory, validation |
+| `test_chats.py`, `test_sessions_api.py` | Sessions, messages, memory, validation |
 | `test_dashboard_api.py` | Counts, mood score, periods, time zones, filters |
 | `test_monitoring.py` | Call log, quality checks, feedback, AI judge, monitoring numbers, backfill |
 | `test_auth.py` | Setup, login/logout, lockout, expired logins, admin-only pages, users can't see each other's chats or replies, account management, password change |

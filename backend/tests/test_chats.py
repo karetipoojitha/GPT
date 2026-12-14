@@ -1,4 +1,4 @@
-"""Repository + memory tests against an in-memory SQLite database."""
+"""Chat database (db/chats.py) + memory tests against an in-memory SQLite database."""
 from app.db.chats import ChatRepository
 from app.models.chat import ChatSession, Message
 from app.services.chat.memory_service import MemoryService
