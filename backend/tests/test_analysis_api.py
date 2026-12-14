@@ -3,7 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services.sentiment_service import SentimentService, get_sentiment_service
+from app.services.mood.sentiment_service import SentimentService, get_sentiment_service
 
 
 @pytest.fixture

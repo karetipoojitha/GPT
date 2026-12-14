@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.api.dependencies import get_db, get_speech_service
 from app.core.config import Settings
 from app.main import app
-from app.services.speech_service import SpeechService, spoken_text
+from app.services.readers.speech_service import SpeechService, spoken_text
 
 SPOKEN = "I had a really stressful day at work today."
 

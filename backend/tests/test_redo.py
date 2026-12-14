@@ -9,8 +9,8 @@ from app.core.config import Settings
 from app.main import app
 from app.models.chat import Message
 from app.models.monitoring import Evaluation, Feedback, LLMCall
-from app.services.llm_service import LLMService
-from app.services.sentiment_service import get_sentiment_service
+from app.services.chat.llm_service import LLMService
+from app.services.mood.sentiment_service import get_sentiment_service
 from tests.fakes import StreamingChatModel
 from tests.test_streaming import parse_sse
 

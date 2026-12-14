@@ -12,7 +12,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.db.database import init_db
 from app.models.user import User
-from app.services.sentiment_service import SentimentService
+from app.services.mood.sentiment_service import SentimentService
 
 
 class FakeClassifier:

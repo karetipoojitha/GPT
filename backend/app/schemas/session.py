@@ -85,7 +85,7 @@ class FileIn(BaseModel):
     note: str | None = Field(default=None, max_length=1000)
 
     def to_content(self):
-        from app.services.link_reader import LinkContent
+        from app.services.readers.link_reader import LinkContent
 
         return LinkContent(url=self.name, kind=self.kind, title=self.title, text=self.text,
                            truncated=self.truncated, note=self.note, source="file")

@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # so `app` can be
 
 from app.core.security import hash_password  # noqa: E402
 from app.db.database import SessionLocal, init_db  # noqa: E402
-from app.db.user_repository import UserRepository  # noqa: E402
+from app.db.users import UserRepository  # noqa: E402
 from app.schemas.auth import check_password  # noqa: E402
 
 

@@ -18,7 +18,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from statistics import mean
 
 from app.db.database import utcnow
-from app.db.monitoring_repository import MonitoringRepository
+from app.db.monitoring import MonitoringRepository
 from app.schemas.monitoring import (
     CallStats,
     CheckStat,
@@ -32,8 +32,8 @@ from app.schemas.monitoring import (
     RecentReply,
     SupportStats,
 )
-from app.services.quality_checks import CHECKS
-from app.services.sentiment_service import MOOD_EMOTIONS
+from app.services.monitoring.quality_checks import CHECKS
+from app.services.mood.sentiment_service import MOOD_EMOTIONS
 
 RECENT_REPLIES = 20
 RECENT_COMMENTS = 10

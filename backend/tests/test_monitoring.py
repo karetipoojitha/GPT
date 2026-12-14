@@ -7,15 +7,15 @@ from fastapi.testclient import TestClient
 from app.api.dependencies import get_llm_service, get_sentiment_service
 from app.core.config import Settings
 from app.db.database import get_db
-from app.db.monitoring_repository import MonitoringRepository
+from app.db.monitoring import MonitoringRepository
 from app.main import app
 from app.models.chat import Message
 from app.models.monitoring import Evaluation, LLMCall
-from app.services.evaluation_service import EvaluationService, parse_verdict
-from app.services.llm_service import LLMService
-from app.services.monitoring_backfill import backfill_monitoring
-from app.services.monitoring_service import MonitoringService, percentile
-from app.services.quality_checks import auto_score, run_checks
+from app.services.monitoring.evaluation_service import EvaluationService, parse_verdict
+from app.services.chat.llm_service import LLMService
+from app.services.monitoring.monitoring_backfill import backfill_monitoring
+from app.services.monitoring.monitoring_service import MonitoringService, percentile
+from app.services.monitoring.quality_checks import auto_score, run_checks
 from tests.fakes import FailingChatModel, RecordingChatModel
 
 GOOD_ANSWER = "A decorator wraps a function so you can add extra behaviour without changing it."
@@ -230,7 +230,7 @@ def test_old_calls_are_outside_the_period(db_session):
 
 # ---------- backfill ----------
 def test_backfill_adds_rows_for_old_replies_once(db_session):
-    from app.db.repositories import ChatRepository
+    from app.db.chats import ChatRepository
 
     repo = ChatRepository(db_session)
     session = repo.create_session()

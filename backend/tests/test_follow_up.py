@@ -5,12 +5,12 @@ import pytest
 
 from app.core.config import Settings
 from app.core.exceptions import LLMServiceError
-from app.db.monitoring_repository import MonitoringRepository
-from app.db.repositories import ChatRepository
+from app.db.monitoring import MonitoringRepository
+from app.db.chats import ChatRepository
 from app.models.chat import FOLLOW_UP, ChatSession, Message
-from app.services.daily_checkin_service import FALLBACK_FOLLOW_UP, DailyCheckinService
-from app.services.llm_service import LLMService
-from app.services.monitoring_backfill import backfill_monitoring
+from app.services.wellbeing.daily_checkin_service import FALLBACK_FOLLOW_UP, DailyCheckinService
+from app.services.chat.llm_service import LLMService
+from app.services.monitoring.monitoring_backfill import backfill_monitoring
 from tests.fakes import FailingChatModel, RecordingChatModel
 
 INDIA = -330

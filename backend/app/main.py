@@ -26,8 +26,8 @@ from app.core.exceptions import (
 )
 from app.db.database import SessionLocal, init_db
 from app.core.logging_config import setup_logging
-from app.services.monitoring_backfill import backfill_monitoring
-from app.services.sentiment_service import sentiment_service
+from app.services.monitoring.monitoring_backfill import backfill_monitoring
+from app.services.mood.sentiment_service import sentiment_service
 
 settings = get_settings()
 

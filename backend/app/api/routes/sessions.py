@@ -35,7 +35,7 @@ from fastapi.responses import StreamingResponse
 
 from app.api.dependencies import get_chat_repository, get_current_user, get_session_chat_service
 from app.core.exceptions import LLMNotConfiguredError, LLMServiceError, SessionNotFoundError
-from app.db.repositories import ChatRepository
+from app.db.chats import ChatRepository
 from app.models.chat import ChatSession
 from app.models.user import User
 from app.schemas.analysis import AnalyzeResponse
@@ -49,7 +49,7 @@ from app.schemas.session import (
     SessionOut,
     SessionUpdate,
 )
-from app.services.chat_service import ChatService, ExchangeResult, ReadingLinks
+from app.services.chat.chat_service import ChatService, ExchangeResult, ReadingLinks
 
 logger = logging.getLogger(__name__)
 

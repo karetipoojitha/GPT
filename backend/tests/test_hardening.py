@@ -10,15 +10,15 @@ from app.core.config import Settings
 from app.core.exceptions import SessionNotFoundError
 from app.core.logging_config import RedactSecretsFilter
 from app.db.database import get_db, utcnow
-from app.db.monitoring_repository import MonitoringRepository
-from app.db.repositories import ChatRepository
+from app.db.monitoring import MonitoringRepository
+from app.db.chats import ChatRepository
 from app.main import app
 from app.models.chat import Message
 from app.models.monitoring import Evaluation, Feedback, LLMCall
-from app.services.chat_service import ChatService, make_title
-from app.services.evaluation_service import EvaluationService
-from app.services.llm_service import LLMService
-from app.services.memory_service import MemoryService
+from app.services.chat.chat_service import ChatService, make_title
+from app.services.monitoring.evaluation_service import EvaluationService
+from app.services.chat.llm_service import LLMService
+from app.services.chat.memory_service import MemoryService
 from tests.fakes import RecordingChatModel
 
 

@@ -1,10 +1,9 @@
-"""Service layer: business logic.
+"""Service layer: business logic, grouped by feature.
 
-Planned modules:
-  sentiment_service.py   - HF sentiment + emotion detection      (Phase 2)
-  llm_service.py         - LangChain + Azure OpenAI, mood-aware  (Phase 3)
-  memory_service.py      - conversation memory window            (Phase 4)
-  chat_service.py        - orchestrates the full chat flow       (Phase 4)
-  analytics_service.py   - sentiment/emotion aggregates          (Phase 6)
-  monitoring_service.py  - latency, tokens, errors, evaluation   (Phase 7)
+  auth_service.py   accounts, login/logout, passwords
+  chat/             chat_service (the full message flow), llm_service, prompts, memory_service
+  mood/             sentiment_service, dashboard_service, insight_service
+  readers/          link_reader, document_reader, vision_service, speech_service
+  wellbeing/        support_service, daily_checkin_service
+  monitoring/       monitoring_service, monitoring_backfill, quality_checks, evaluation_service
 """

@@ -25,9 +25,9 @@ from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 from app.core.config import Settings
 from app.core.exceptions import LLMNotConfiguredError, LLMServiceError
-from app.services.prompts import build_system_prompt, render_links
-from app.services.support_service import SupportDecision
-from app.services.sentiment_service import MoodAnalysis
+from app.services.chat.prompts import build_system_prompt, render_links
+from app.services.wellbeing.support_service import SupportDecision
+from app.services.mood.sentiment_service import MoodAnalysis
 
 logger = logging.getLogger(__name__)
 

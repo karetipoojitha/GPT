@@ -15,8 +15,8 @@ from app.api.uploads import read_body
 from app.core.config import get_settings
 from app.models.user import User
 from app.schemas.session import FileOut
-from app.services.document_reader import read_document
-from app.services.vision_service import VisionService
+from app.services.readers.document_reader import read_document
+from app.services.readers.vision_service import VisionService
 
 router = APIRouter(prefix="/files", tags=["files"])
 

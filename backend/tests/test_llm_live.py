@@ -6,8 +6,8 @@ Run only this:  python -m pytest -m live_llm
 import pytest
 
 from app.core.config import get_settings
-from app.services.llm_service import LLMService
-from app.services.sentiment_service import MoodAnalysis
+from app.services.chat.llm_service import LLMService
+from app.services.mood.sentiment_service import MoodAnalysis
 
 settings = get_settings()
 

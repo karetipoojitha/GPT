@@ -10,12 +10,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_chat_repository, get_current_user, get_db, get_llm_service, get_monitoring_repository
-from app.db.monitoring_repository import MonitoringRepository
-from app.db.repositories import ChatRepository
+from app.db.monitoring import MonitoringRepository
+from app.db.chats import ChatRepository
 from app.models.user import User
 from app.schemas.insight import ReflectionOut, WeekOut
-from app.services.insight_service import MIN_MESSAGES, InsightError, InsightService, WeekState
-from app.services.llm_service import LLMService
+from app.services.mood.insight_service import MIN_MESSAGES, InsightError, InsightService, WeekState
+from app.services.chat.llm_service import LLMService
 
 router = APIRouter(prefix="/insights", tags=["insights"])
 TZ = Query(0, ge=-840, le=840, description="Minutes: UTC minus local time (Date.getTimezoneOffset())")

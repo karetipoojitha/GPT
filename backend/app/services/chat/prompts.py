@@ -7,8 +7,8 @@ The LLM receives:
 """
 from __future__ import annotations
 
-from app.services.sentiment_service import MoodAnalysis
-from app.services.support_service import LOW_EMOTIONS, SupportDecision
+from app.services.mood.sentiment_service import MoodAnalysis
+from app.services.wellbeing.support_service import LOW_EMOTIONS, SupportDecision
 
 BASE_SYSTEM_PROMPT = """You are MoodGPT, a helpful, knowledgeable and emotionally intelligent AI assistant.
 Answer the user's actual question accurately and completely, like a capable general assistant.

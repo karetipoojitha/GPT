@@ -2,7 +2,7 @@
 import pytest
 
 from app.core.exceptions import ModelNotReadyError
-from app.services.sentiment_service import (
+from app.services.mood.sentiment_service import (
     EMOTION_GROUPS,
     MOOD_EMOTIONS,
     SentimentService,

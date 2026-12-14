@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.core.security import hash_password, verify_password
 from app.db.database import get_db, utcnow
-from app.db.repositories import ChatRepository
+from app.db.chats import ChatRepository
 from app.main import app
 from app.models.chat import ChatSession, Message
 from app.models.user import AuthSession, User

@@ -19,7 +19,7 @@ import zipfile
 from io import BytesIO
 from pathlib import PurePath
 
-from app.services.link_reader import LinkContent, LinkError, NoTextError, pdf_to_text, shorten
+from app.services.readers.link_reader import LinkContent, LinkError, NoTextError, pdf_to_text, shorten
 
 TEXT_EXTENSIONS = {".txt": "text", ".md": "text", ".markdown": "text", ".log": "text",
                    ".csv": "csv", ".tsv": "csv", ".json": "text"}
@@ -55,7 +55,7 @@ def read_document(filename: str, data: bytes, max_chars: int, vision=None) -> Li
         elif ext in IMAGE_TYPES:
             if vision is None:
                 raise LinkError("Pictures can't be read (VISION_MODEL isn't set in backend/.env).")
-            from app.services.vision_service import PICTURE_NOTE
+            from app.services.readers.vision_service import PICTURE_NOTE
 
             title, text, note = None, vision.read_image(data, IMAGE_TYPES[ext]), PICTURE_NOTE
         elif ext == ".docx":

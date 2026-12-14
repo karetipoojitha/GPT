@@ -23,7 +23,7 @@ from app.api.dependencies import (
     get_current_user,
 )
 from app.core.config import get_settings
-from app.db.repositories import ChatRepository
+from app.db.chats import ChatRepository
 from app.models.user import AuthSession, User
 from app.schemas.auth import AuthStatus, LoginRequest, NewAccount, PasswordChange, PasswordReset, UserOut, UserWithStats
 from app.services.auth_service import AuthService, LoginResult

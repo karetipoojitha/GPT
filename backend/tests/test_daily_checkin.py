@@ -11,10 +11,10 @@ from app.main import app
 from app.models.chat import DAILY_CHECKIN, ChatSession, Message
 from app.models.monitoring import Evaluation, LLMCall
 from app.models.user import User
-from app.services.daily_checkin_service import DailyCheckinService, is_due, local_now
-from app.services.llm_service import LLMService
-from app.services.monitoring_backfill import backfill_monitoring
-from app.services.sentiment_service import get_sentiment_service
+from app.services.wellbeing.daily_checkin_service import DailyCheckinService, is_due, local_now
+from app.services.chat.llm_service import LLMService
+from app.services.monitoring.monitoring_backfill import backfill_monitoring
+from app.services.mood.sentiment_service import get_sentiment_service
 from tests.fakes import StreamingChatModel
 from tests.test_streaming import parse_sse
 

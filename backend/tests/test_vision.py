@@ -11,11 +11,11 @@ from app.api.dependencies import get_db, get_link_reader, get_llm_service, get_v
 from app.core.config import Settings
 from app.core.exceptions import LLMServiceError
 from app.main import app
-from app.services.document_reader import read_document
-from app.services.link_reader import LinkReader
-from app.services.llm_service import LLMService
-from app.services.sentiment_service import get_sentiment_service
-from app.services.vision_service import PICTURE_NOTE, VisionService, encode_png, render_pdf_pages
+from app.services.readers.document_reader import read_document
+from app.services.readers.link_reader import LinkReader
+from app.services.chat.llm_service import LLMService
+from app.services.mood.sentiment_service import get_sentiment_service
+from app.services.readers.vision_service import PICTURE_NOTE, VisionService, encode_png, render_pdf_pages
 from tests.fakes import FailingChatModel, RecordingChatModel, StreamingChatModel
 from tests.test_link_reader import fake_resolve, make_pdf
 from tests.test_streaming import parse_sse

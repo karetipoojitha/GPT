@@ -11,11 +11,11 @@ from app.api.dependencies import get_db, get_link_reader, get_llm_service
 from app.core.config import Settings
 from app.main import app
 from app.models.chat import Message
-from app.services.link_reader import (
+from app.services.readers.link_reader import (
     LinkError, LinkReader, check_url, find_links, html_to_text, shorten, strip_links, youtube_id,
 )
-from app.services.llm_service import LLMService
-from app.services.sentiment_service import get_sentiment_service
+from app.services.chat.llm_service import LLMService
+from app.services.mood.sentiment_service import get_sentiment_service
 from tests.fakes import StreamingChatModel
 from tests.test_streaming import parse_sse
 

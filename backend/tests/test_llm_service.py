@@ -6,14 +6,14 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from app.core.config import Settings
 from app.core.exceptions import LLMNotConfiguredError, LLMServiceError
-from app.services.llm_service import (
+from app.services.chat.llm_service import (
     ChatTurn,
     LLMService,
     create_azure_chat_model,
     create_chat_model,
 )
-from app.services.prompts import EMOTION_GUIDANCE, build_system_prompt
-from app.services.sentiment_service import MoodAnalysis
+from app.services.chat.prompts import EMOTION_GUIDANCE, build_system_prompt
+from app.services.mood.sentiment_service import MoodAnalysis
 from tests.fakes import FailingChatModel, RecordingChatModel
 
 

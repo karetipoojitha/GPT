@@ -12,18 +12,18 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.db.database import get_db
 from app.core.exceptions import ForbiddenError, NotAuthenticatedError
-from app.db.monitoring_repository import MonitoringRepository
-from app.db.repositories import ChatRepository
-from app.db.user_repository import UserRepository
+from app.db.monitoring import MonitoringRepository
+from app.db.chats import ChatRepository
+from app.db.users import UserRepository
 from app.models.user import AuthSession, User
 from app.services.auth_service import AuthService
-from app.services.chat_service import ChatService
-from app.services.link_reader import LinkReader
-from app.services.speech_service import SpeechService
-from app.services.vision_service import VisionService
-from app.services.llm_service import LLMService
-from app.services.memory_service import MemoryService
-from app.services.sentiment_service import SentimentService, get_sentiment_service
+from app.services.chat.chat_service import ChatService
+from app.services.readers.link_reader import LinkReader
+from app.services.readers.speech_service import SpeechService
+from app.services.readers.vision_service import VisionService
+from app.services.chat.llm_service import LLMService
+from app.services.chat.memory_service import MemoryService
+from app.services.mood.sentiment_service import SentimentService, get_sentiment_service
 
 __all__ = [
     "get_db",

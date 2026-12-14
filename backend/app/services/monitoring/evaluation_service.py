@@ -25,9 +25,9 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.core.exceptions import LLMNotConfiguredError, LLMServiceError
 from app.db.database import utcnow
-from app.db.monitoring_repository import MonitoringRepository
+from app.db.monitoring import MonitoringRepository
 from app.models.monitoring import LLMCall
-from app.services.llm_service import LLMService
+from app.services.chat.llm_service import LLMService
 
 logger = logging.getLogger(__name__)
 

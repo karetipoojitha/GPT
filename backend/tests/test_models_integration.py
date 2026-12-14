@@ -7,7 +7,7 @@ Skip them with:  python -m pytest -m "not integration"
 import pytest
 
 from app.core.config import get_settings
-from app.services.sentiment_service import SentimentService
+from app.services.mood.sentiment_service import SentimentService
 
 pytestmark = pytest.mark.integration
 

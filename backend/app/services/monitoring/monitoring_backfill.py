@@ -10,10 +10,10 @@ import logging
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.db.monitoring_repository import MonitoringRepository
+from app.db.monitoring import MonitoringRepository
 from app.models.chat import PROACTIVE, Message
 from app.models.monitoring import Evaluation, LLMCall
-from app.services.quality_checks import auto_score, run_checks
+from app.services.monitoring.quality_checks import auto_score, run_checks
 
 logger = logging.getLogger(__name__)
 

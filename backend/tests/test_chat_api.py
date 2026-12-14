@@ -5,8 +5,8 @@ from fastapi.testclient import TestClient
 from app.api.dependencies import get_chat_service
 from app.core.config import Settings
 from app.main import app
-from app.services.chat_service import ChatService
-from app.services.llm_service import LLMService
+from app.services.chat.chat_service import ChatService
+from app.services.chat.llm_service import LLMService
 from tests.fakes import RecordingChatModel
 
 

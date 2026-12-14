@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.db.database import get_db
-from app.services.sentiment_service import SentimentService, get_sentiment_service
+from app.services.mood.sentiment_service import SentimentService, get_sentiment_service
 
 router = APIRouter(tags=["health"])
 logger = logging.getLogger(__name__)

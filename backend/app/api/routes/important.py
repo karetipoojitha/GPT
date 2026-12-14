@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.dependencies import get_chat_repository, get_current_user
 from app.core.exceptions import MessageNotFoundError
-from app.db.repositories import ChatRepository
+from app.db.chats import ChatRepository
 from app.models.user import User
 from app.schemas.important import ImportantIn, ImportantItem, ImportantOut
 

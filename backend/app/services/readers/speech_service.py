@@ -21,8 +21,8 @@ import openai
 from app.core.config import Settings
 from app.core.exceptions import LLMNotConfiguredError, LLMServiceError
 from app.models.monitoring import LLMCall
-from app.services.evaluation_service import error_call
-from app.services.llm_service import _translate_error
+from app.services.monitoring.evaluation_service import error_call
+from app.services.chat.llm_service import _translate_error
 
 logger = logging.getLogger(__name__)
 

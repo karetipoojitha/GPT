@@ -9,10 +9,10 @@
 from fastapi import APIRouter, Depends, Query
 
 from app.api.dependencies import get_chat_repository, get_current_user
-from app.db.repositories import ChatRepository
+from app.db.chats import ChatRepository
 from app.models.user import User
 from app.schemas.dashboard import DashboardSummary
-from app.services.dashboard_service import DashboardService
+from app.services.mood.dashboard_service import DashboardService
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 

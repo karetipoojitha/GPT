@@ -11,7 +11,7 @@ from app.api.dependencies import get_current_user
 from app.models.user import User
 
 from app.schemas.analysis import AnalyzeRequest, AnalyzeResponse
-from app.services.sentiment_service import SentimentService, get_sentiment_service
+from app.services.mood.sentiment_service import SentimentService, get_sentiment_service
 
 router = APIRouter(tags=["analysis"])
 

@@ -20,9 +20,9 @@ from datetime import date, datetime, time, timedelta, timezone
 
 from app.core.exceptions import SessionNotFoundError
 from app.db.database import utcnow
-from app.db.repositories import ChatRepository
+from app.db.chats import ChatRepository
 from app.schemas.dashboard import DashboardSummary, DayMood, MoodBucket, SessionMood
-from app.services.sentiment_service import MOOD_EMOTIONS
+from app.services.mood.sentiment_service import MOOD_EMOTIONS
 
 SENTIMENTS = ["Positive", "Neutral", "Negative"]
 MAX_SESSIONS = 20

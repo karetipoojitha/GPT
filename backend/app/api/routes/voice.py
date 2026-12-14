@@ -15,7 +15,7 @@ from app.core.config import get_settings
 from app.core.exceptions import LLMServiceError
 from app.models.user import User
 from app.schemas.voice import TranscriptOut
-from app.services.speech_service import SpeechService
+from app.services.readers.speech_service import SpeechService
 
 router = APIRouter(prefix="/voice", tags=["voice"])
 

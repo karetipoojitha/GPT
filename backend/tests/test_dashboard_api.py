@@ -5,10 +5,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.db.database import get_db
-from app.db.repositories import ChatRepository
+from app.db.chats import ChatRepository
 from app.main import app
 from app.models.chat import Message
-from app.services.dashboard_service import DashboardService
+from app.services.mood.dashboard_service import DashboardService
 
 NOW = datetime(2026, 12, 8, 12, 0, tzinfo=timezone.utc)
 

@@ -29,11 +29,11 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import LLMNotConfiguredError, LLMServiceError
 from app.db.database import utcnow
-from app.db.repositories import ChatRepository
+from app.db.chats import ChatRepository
 from app.models.insight import MoodInsight
 from app.models.monitoring import LLMCall
-from app.services.evaluation_service import error_call
-from app.services.llm_service import LLMService
+from app.services.monitoring.evaluation_service import error_call
+from app.services.chat.llm_service import LLMService
 
 logger = logging.getLogger(__name__)
 

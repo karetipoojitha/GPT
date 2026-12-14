@@ -19,8 +19,8 @@ from app.core.config import Settings
 from app.core.exceptions import AuthError, ForbiddenError
 from app.core.security import DUMMY_HASH, hash_password, hash_token, new_token, verify_password
 from app.db.database import utcnow
-from app.db.repositories import ChatRepository
-from app.db.user_repository import UserRepository
+from app.db.chats import ChatRepository
+from app.db.users import UserRepository
 from app.models.user import AuthSession, User
 
 logger = logging.getLogger(__name__)

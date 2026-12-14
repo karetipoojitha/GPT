@@ -8,7 +8,7 @@ from app.db.database import get_db
 from app.main import app
 from app.models.chat import ChatSession, Message
 from app.models.user import User
-from app.services.llm_service import LLMService
+from app.services.chat.llm_service import LLMService
 from tests.fakes import RecordingChatModel
 
 

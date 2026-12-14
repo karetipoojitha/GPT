@@ -6,8 +6,8 @@ aren't sent to the LLM, which keeps cost and latency predictable.
 """
 from __future__ import annotations
 
-from app.db.repositories import ChatRepository
-from app.services.llm_service import ChatTurn
+from app.db.chats import ChatRepository
+from app.services.chat.llm_service import ChatTurn
 
 
 class MemoryService:

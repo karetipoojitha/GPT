@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from app.services.sentiment_service import MoodAnalysis
+from app.services.mood.sentiment_service import MoodAnalysis
 
 # Emotions that count as "having a hard time".
 LOW_EMOTIONS = {"Sad", "Angry", "Frustrated"}

@@ -12,13 +12,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from app.api.dependencies import get_admin_user, get_current_user, get_llm_service, get_monitoring_repository
 from app.core.config import get_settings
 from app.core.exceptions import MessageNotFoundError
-from app.db.monitoring_repository import MonitoringRepository
+from app.db.monitoring import MonitoringRepository
 from app.models.chat import Message
 from app.models.user import User
 from app.schemas.monitoring import EvaluationRunOut, FeedbackIn, FeedbackOut, MonitoringSummary
-from app.services.evaluation_service import EvaluationService
-from app.services.llm_service import LLMService
-from app.services.monitoring_service import MonitoringService
+from app.services.monitoring.evaluation_service import EvaluationService
+from app.services.chat.llm_service import LLMService
+from app.services.monitoring.monitoring_service import MonitoringService
 
 router = APIRouter(tags=["monitoring"])
 

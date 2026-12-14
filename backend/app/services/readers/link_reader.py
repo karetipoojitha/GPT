@@ -245,7 +245,7 @@ class LinkReader:
                 raise LinkError("Pictures can't be read (VISION_MODEL isn't set in backend/.env).")
             if page.cut_off:
                 raise LinkError("The picture is too big to read.")
-            from app.services.vision_service import PICTURE_NOTE
+            from app.services.readers.vision_service import PICTURE_NOTE
 
             title, text, note, kind = None, vision.read_image(page.body, page.content_type), PICTURE_NOTE, "image"
         elif page.content_type in ("text/html", "application/xhtml+xml", ""):

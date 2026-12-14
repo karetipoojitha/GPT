@@ -34,17 +34,17 @@ from datetime import datetime
 
 from app.core.exceptions import ConflictError, LLMNotConfiguredError, LLMServiceError, SessionNotFoundError
 from app.db.database import utcnow
-from app.db.monitoring_repository import MonitoringRepository
-from app.db.repositories import ChatRepository
+from app.db.monitoring import MonitoringRepository
+from app.db.chats import ChatRepository
 from app.models.chat import DEFAULT_TITLE, ChatSession, Message
 from app.models.monitoring import Evaluation, LLMCall
-from app.services.evaluation_service import error_call
-from app.services.link_reader import LinkContent, LinkReader, find_links, shorten, strip_links
-from app.services.llm_service import ChatTurn, LLMReply, LLMService
-from app.services.memory_service import MemoryService
-from app.services.quality_checks import auto_score, run_checks
-from app.services.sentiment_service import MoodAnalysis, SentimentService
-from app.services.support_service import SupportDecision, decide_support
+from app.services.monitoring.evaluation_service import error_call
+from app.services.readers.link_reader import LinkContent, LinkReader, find_links, shorten, strip_links
+from app.services.chat.llm_service import ChatTurn, LLMReply, LLMService
+from app.services.chat.memory_service import MemoryService
+from app.services.monitoring.quality_checks import auto_score, run_checks
+from app.services.mood.sentiment_service import MoodAnalysis, SentimentService
+from app.services.wellbeing.support_service import SupportDecision, decide_support
 
 logger = logging.getLogger(__name__)
 

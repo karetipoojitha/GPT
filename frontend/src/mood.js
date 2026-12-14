@@ -1,6 +1,6 @@
 // Shared display info for MoodGPT's six emotions.
 // `tone` summarises the guidance the backend gives the LLM for that emotion
-// (see backend/app/services/prompts.py, EMOTION_GUIDANCE).
+// (see backend/app/services/chat/prompts.py, EMOTION_GUIDANCE).
 export const MOODS = {
   Happy: { emoji: '😊', tone: 'Warm and upbeat' },
   Sad: { emoji: '😢', tone: 'Gentle and patient' },

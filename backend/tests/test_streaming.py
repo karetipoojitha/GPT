@@ -12,8 +12,8 @@ from app.core.exceptions import LLMServiceError
 from app.main import app
 from app.models.chat import Message
 from app.models.monitoring import LLMCall
-from app.services.llm_service import LLMService
-from app.services.sentiment_service import MoodAnalysis, get_sentiment_service
+from app.services.chat.llm_service import LLMService
+from app.services.mood.sentiment_service import MoodAnalysis, get_sentiment_service
 from tests.fakes import RecordingChatModel, StreamingChatModel
 
 

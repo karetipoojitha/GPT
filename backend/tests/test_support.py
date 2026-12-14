@@ -8,11 +8,11 @@ from app.api.dependencies import get_chat_service, get_llm_service, get_sentimen
 from app.core.config import Settings
 from app.db.database import get_db
 from app.main import app
-from app.services.chat_service import ChatService
-from app.services.llm_service import LLMService
-from app.services.prompts import CRISIS_GUIDANCE, build_system_prompt
-from app.services.sentiment_service import MoodAnalysis
-from app.services.support_service import SupportDecision, decide_support, is_low, mentions_crisis
+from app.services.chat.chat_service import ChatService
+from app.services.chat.llm_service import LLMService
+from app.services.chat.prompts import CRISIS_GUIDANCE, build_system_prompt
+from app.services.mood.sentiment_service import MoodAnalysis
+from app.services.wellbeing.support_service import SupportDecision, decide_support, is_low, mentions_crisis
 from tests.fakes import RecordingChatModel
 
 

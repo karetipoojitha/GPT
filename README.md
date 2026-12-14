@@ -227,24 +227,22 @@ a message's path is in `docs/workflow.html` (open it in a browser).
 
 ```
 ┌──────────────────────────── React (Vite) frontend ────────────────────────────┐
-│  pages/  components/  hooks/  api/client.js  ── fetch('/api/...') ──┐          │
+│  pages/  components/  hooks/  api/client.js ── fetch /api ──┐                  │
 └─────────────────────────────────────────────────────────────┼──────────────────┘
                                                               │ HTTP/JSON
 ┌──────────────────────────── FastAPI backend ────────────────▼──────────────────┐
 │ API layer      app/api/routes/     HTTP only: validate input, call services   │
 │ Schemas        app/schemas/        Pydantic request/response models            │
-│ Service layer  app/services/                                                   │
-│     sentiment_service ── ONNX models: sentiment + emotion (run locally)       │
-│     prompts           ── mood → tone instructions for the system prompt       │
-│     llm_service       ── LangChain ─► Azure OpenAI / OpenAI-compatible API    │
-│     memory_service    ── last N messages of the chat as context               │
-│     chat_service      ── orchestrates: mood → memory → LLM → save + log       │
-│     dashboard_service ── sentiment/emotion aggregates for the dashboard       │
-│     quality_checks    ── rule checks on every reply (code, cut off, empty...) │
-│     evaluation_service── AI judge (LLM-as-a-judge), run on demand             │
-│     monitoring_service── latency, tokens, errors, feedback, quality numbers   │
-│ Data layer     app/db/ + app/models/   SQLAlchemy ORM ─► SQLite file          │
-│     auth_service      ── accounts, login/logout, passwords, login lockout     │
+│ Service layer  app/services/   (one folder per feature)                        │
+│   chat/        chat_service ── orchestrates: mood → memory → LLM → save + log  │
+│                llm_service (LangChain ─► Azure OpenAI / OpenAI-compatible API),│
+│                prompts (mood → tone), memory_service (last N messages)         │
+│   mood/        sentiment_service (local ONNX models), dashboard, insights      │
+│   readers/     links, documents, pictures (vision), voice (speech to text)     │
+│   wellbeing/   helpline cards, gentle check-ins, daily mood check-in           │
+│   monitoring/  metrics, quality_checks, evaluation (AI judge)                  │
+│   auth_service ── accounts, login/logout, passwords, login lockout             │
+│ Data layer     app/db/ + app/models/   SQLAlchemy ORM ─► SQLite file           │
 │ Core           app/core/           settings, security (scrypt), logging       │
 └────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -272,8 +270,8 @@ GPT/
 │   │   │   ├── dependencies.py  # wires services into routes (Depends)
 │   │   │   └── routes/          # health, auth (login + users), analysis, chat, sessions, dashboard, monitoring
 │   │   ├── ml/                  # onnx_classifier.py: generic Hugging Face ONNX text classifier
-│   │   ├── services/            # see the architecture diagram above
-│   │   ├── db/                  # database.py, migrations.py, repositories (all SQL)
+│   │   ├── services/            # chat/, mood/, readers/, wellbeing/, monitoring/, auth_service.py
+│   │   ├── db/                  # database.py, migrations.py, chats.py, users.py, monitoring.py (all SQL)
 │   │   ├── models/              # chat.py, monitoring.py, user.py (users, login sessions)
 │   │   └── schemas/             # Pydantic models per feature
 │   ├── data/                    # SQLite file (git-ignored)
@@ -479,7 +477,7 @@ Timestamps are stored in UTC. To start fresh, stop the backend and delete the `d
 
 ## Mood check-ins & support
 
-The sentiment models judge one message at a time; `app/services/support_service.py` looks at the
+The sentiment models judge one message at a time; `app/services/wellbeing/support_service.py` looks at the
 last few messages of the chat before each reply:
 
 | Situation | What happens |

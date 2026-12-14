@@ -8,8 +8,8 @@ from app.core.config import get_settings
 from app.models.user import User
 from app.schemas.analysis import AnalyzeResponse
 from app.schemas.chat import ReplyMetrics, ReplyRequest, ReplyResponse
-from app.services.chat_service import ChatService
-from app.services.llm_service import ChatTurn
+from app.services.chat.chat_service import ChatService
+from app.services.chat.llm_service import ChatTurn
 
 router = APIRouter(tags=["chat"])
 

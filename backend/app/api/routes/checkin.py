@@ -1,4 +1,4 @@
-"""Daily mood check-in API (see app/services/daily_checkin_service.py).
+"""Daily mood check-in API (see app/services/wellbeing/daily_checkin_service.py).
 
     GET  /api/checkin/settings                  your check-in time (null = off) and follow-ups on/off
     PUT  /api/checkin/settings                  {"time": "21:00", "follow_ups": true}; a left-out field is unchanged
@@ -8,12 +8,12 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, get_db, get_llm_service, get_monitoring_repository
-from app.db.monitoring_repository import MonitoringRepository
+from app.db.monitoring import MonitoringRepository
 from app.models.user import User
 from app.schemas.checkin import CheckinSettings, CheckinToday
 from app.schemas.session import SessionOut
-from app.services.daily_checkin_service import DailyCheckinService
-from app.services.llm_service import LLMService
+from app.services.wellbeing.daily_checkin_service import DailyCheckinService
+from app.services.chat.llm_service import LLMService
 
 router = APIRouter(prefix="/checkin", tags=["daily check-in"])
 
