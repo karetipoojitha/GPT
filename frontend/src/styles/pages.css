@@ -1,0 +1,319 @@
+/* The other pages: login, mood dashboard and insights, LLM monitoring,
+   Important messages, Account and Users. */
+
+/* ---------- Login ---------- */
+.auth-page {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--sidebar);
+}
+.auth-loading {
+  padding-top: 30vh;
+}
+.auth-card {
+  width: min(400px, 100%);
+  display: grid;
+  gap: 12px;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg);
+  box-shadow: var(--shadow-md);
+}
+.auth-card h1 {
+  margin: 0;
+  font-size: 24px;
+}
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  letter-spacing: -0.01em;
+}
+.auth-card .sub {
+  margin: 0;
+}
+
+/* ---------- Page body shared by the dashboard, monitoring, Important, Account, Users ---------- */
+.dash-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 8px 20px 40px;
+  display: grid;
+  gap: 16px;
+}
+.dash-inner.narrow {
+  max-width: 560px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.filters select {
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--input);
+  color: var(--ink);
+  max-width: 260px;
+}
+
+/* ---------- Number tiles ---------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.stat {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.stat-label,
+.stat-note,
+.stat-delta {
+  color: var(--muted);
+  font-size: 13px;
+}
+.stat-value {
+  font-size: 26px;
+  font-weight: 600;
+}
+.stat-delta.up {
+  color: light-dark(#006c10, #53c556);
+}
+.stat-delta.down {
+  color: var(--danger);
+}
+
+/* ---------- Charts (viz.jsx) ---------- */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+.legend li,
+.tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.chart {
+  width: 100%;
+}
+.viz-tooltip {
+  display: grid;
+  gap: 4px;
+  min-width: 150px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+}
+.tip-row b {
+  margin-left: auto;
+  padding-left: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.tip-row.muted {
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+
+/* ---------- Mood insights (weekly reflection and patterns) ---------- */
+.reflection-summary {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
+.reflection-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 24px;
+}
+.reflection-lists h3,
+.pattern-chart figcaption {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.reflection-lists h3 {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+.pattern-chart figcaption {
+  margin-bottom: 4px;
+}
+.reflection-lists ul,
+.pattern-list {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+.reflection-tip {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bubble);
+}
+.pattern-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.pattern-chart {
+  margin: 0;
+}
+
+/* ---------- LLM monitoring ---------- */
+.quality-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .quality-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.judge {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bubble);
+}
+.judge h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.judge dl {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.judge dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.judge dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.judge dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.judge .sub {
+  margin: 0;
+}
+.table-wrap td.wrap,
+.comments .wrap {
+  white-space: normal;
+  min-width: 220px;
+}
+.comments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.comments li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Important messages ---------- */
+.dash-inner.important-page {
+  max-width: 760px;
+}
+.important-search {
+  flex: 1 1 200px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--input);
+  color: var(--ink);
+  font: inherit;
+}
+.important-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.important-item {
+  gap: 8px;
+}
+.important-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.important-who {
+  font-weight: 600;
+}
+.important-head .link-btn {
+  font-size: inherit;
+}
+.important-text .plain-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+/* Long messages are cut off with a fade until "Show more" is clicked. */
+.important-text.folded {
+  max-height: 9.6em;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+.important-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.important-actions .icon-btn.star {
+  margin-left: auto;
+}
+.empty-important {
+  text-align: center;
+  justify-items: center;
+}
+.empty-star {
+  margin: 0;
+  font-size: 40px;
+  color: var(--happy);
+}

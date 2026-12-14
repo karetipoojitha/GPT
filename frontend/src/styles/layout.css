@@ -1,0 +1,345 @@
+/* The app frame: sidebar on the left, the current page on the right, and how
+   the sidebar slides in over the page on small screens. */
+.app {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  width: 260px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--sidebar);
+  border-right: 1px solid var(--line);
+}
+.sidebar-top {
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  padding: 6px 6px 8px;
+}
+/* The MoodGPT logo (BrandMark in Icons.jsx). */
+.brand-mark {
+  flex: none;
+  display: block;
+}
+.brand-mark .bm-bg {
+  fill: var(--brand);
+}
+.brand-mark .bm-bubble {
+  fill: var(--brand-ink);
+}
+.brand-mark .bm-smile {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.new-chat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: var(--shadow-sm);
+  font-size: 14px;
+  font-weight: 600;
+}
+.new-chat:hover {
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+  color: var(--brand);
+}
+/* Links to the dashboard, Important, monitoring, Users and Account pages. */
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.nav-link:hover {
+  background: var(--hover);
+}
+.nav-link.active {
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+/* The list of chats */
+.session-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 8px 16px;
+}
+.session-list h2 {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 18px 8px 6px;
+}
+.session-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sidebar-note {
+  font-size: 14px;
+  color: var(--muted);
+  padding: 8px;
+}
+.sidebar-note.error {
+  color: var(--danger);
+}
+.session {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  min-height: 38px;
+}
+.session:hover,
+.session.active {
+  background: var(--hover);
+}
+.session-title {
+  flex: 1;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+}
+.session-actions {
+  display: none;
+  padding-right: 4px;
+}
+.session:hover .session-actions,
+.session.active .session-actions,
+.session:focus-within .session-actions {
+  display: flex;
+}
+.session-actions button {
+  border: 0;
+  background: none;
+  padding: 6px;
+  border-radius: 6px;
+  color: var(--muted);
+  display: grid;
+}
+.session-actions button:hover {
+  color: var(--ink);
+  background: var(--bg);
+}
+.session.editing input {
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid var(--confused);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 14px;
+}
+.session.confirm {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  background: var(--hover);
+  font-size: 13px;
+}
+.session.confirm span {
+  flex-basis: 100%;
+}
+.session.confirm button {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.session.confirm .danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+/* Sidebar footer: the signed-in account */
+.sidebar-footer {
+  border-top: 1px solid var(--line);
+  padding: 10px 8px;
+  display: grid;
+  gap: 2px;
+}
+.account-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.account-row .nav-link {
+  flex: 1;
+}
+.account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-avatar {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+}
+.role-badge {
+  font-size: 11px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+}
+.logout {
+  flex-shrink: 0;
+  display: grid;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.logout:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+/* ---------- Main column: header + scrolling content ---------- */
+.chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+}
+.chat-title {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mobile-only {
+  display: none;
+}
+.thread {
+  flex: 1;
+  overflow-y: auto;
+}
+.thread-inner {
+  max-width: 768px;
+  margin: 0 auto;
+  padding: 28px 20px 32px;
+  display: grid;
+  gap: 28px;
+}
+.thread-inner .banner {
+  width: 100%;
+}
+/* Slim, quiet scrollbars. */
+.thread,
+.session-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+/* Mood journey in the chat header */
+.journey {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 16px;
+  flex: none;
+}
+.journey .sub {
+  margin-right: 4px;
+}
+.journey-arrow {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0 2px;
+}
+
+/* ---------- Small screens: the sidebar slides in over the page ---------- */
+.scrim {
+  display: none;
+}
+@media (max-width: 768px) {
+  .mobile-only {
+    display: grid;
+  }
+  .chat-title {
+    text-align: center;
+  }
+  .journey .sub {
+    display: none;
+  }
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 20;
+    width: min(300px, 85vw);
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+  }
+  .sidebar.open {
+    transform: none;
+  }
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: rgb(0 0 0 / 0.4);
+  }
+  .session-actions {
+    display: flex;
+  }
+}

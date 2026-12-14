@@ -14,7 +14,6 @@ import { useChat } from './hooks/useChat'
 import { useDailyCheckin } from './hooks/useDailyCheckin'
 import { useSessions } from './hooks/useSessions'
 import { moodOf, pct } from './mood'
-import './App.css'
 
 // How the user's mood changed across this chat: one emoji per message.
 // Long chats show the latest 8.

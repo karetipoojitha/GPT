@@ -1,0 +1,178 @@
+/* The message box at the bottom of the chat: live mood preview, attached files,
+   the microphone and the send button. */
+.composer {
+  width: 100%;
+  max-width: 808px;
+  margin: 0 auto;
+  padding: 0 20px 12px;
+}
+.composer-box {
+  display: grid;
+  align-items: flex-end;
+  gap: 6px;
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 8px;
+  box-shadow: var(--shadow-md);
+}
+.composer-box:focus-within {
+  border-color: color-mix(in srgb, var(--brand) 55%, var(--line));
+  box-shadow: var(--shadow-md), 0 0 0 3px color-mix(in srgb, var(--brand) 14%, transparent);
+}
+.composer-box.dragging {
+  border-color: var(--accent);
+  border-style: dashed;
+}
+.composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+.composer textarea {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: none;
+  resize: none;
+  font-size: 16px;
+  line-height: 1.5;
+  padding: 6px 0 6px 4px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+.send {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  display: grid;
+  place-items: center;
+}
+.send:disabled {
+  background: var(--hover);
+  color: var(--muted);
+}
+.composer-hint {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  margin: 8px 0 0;
+}
+.composer-hint.error {
+  color: var(--danger);
+}
+
+/* Live mood preview above the box */
+.live-mood {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0 0 8px 12px;
+  transition: opacity 0.2s;
+}
+.live-mood.stale {
+  opacity: 0.55;
+}
+
+/* Attach and microphone buttons (both are also .icon-btn) */
+.attach,
+.mic {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+}
+.attach:disabled {
+  opacity: 0.4;
+}
+.mic:disabled {
+  opacity: 0.5;
+}
+.mic.active {
+  color: var(--danger);
+}
+
+/* Attached files, as chips above the text */
+.file-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.file-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 2px 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bubble);
+  font-size: 13px;
+}
+.file-chip .icon-btn {
+  padding: 2px 6px;
+}
+.file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 260px;
+}
+.file-detail {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.file-chip.failed .file-detail {
+  color: var(--danger);
+}
+
+/* Voice message being recorded or turned into text */
+.recording {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.recording .link {
+  margin-left: auto;
+}
+.rec-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: rec-pulse 1.2s ease-in-out infinite;
+}
+@keyframes rec-pulse {
+  50% { opacity: 0.3; }
+}
+.mic .spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: mic-spin 0.8s linear infinite;
+}
+@keyframes mic-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-dot,
+  .mic .spinner {
+    animation: none;
+  }
+}

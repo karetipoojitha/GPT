@@ -1,0 +1,351 @@
+/* Shared building blocks used on several pages: text helpers, buttons, cards,
+   tables, forms, banners and notices. */
+
+/* ---------- Text ---------- */
+.sub {
+  color: var(--muted);
+  font-size: 13px;
+}
+.sub.small {
+  font-size: 12px;
+  text-align: center;
+}
+.center {
+  text-align: center;
+}
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: -6px;
+}
+label .hint {
+  margin: 0;
+}
+
+/* ---------- Buttons ---------- */
+.icon-btn {
+  border: 0;
+  background: none;
+  padding: 8px;
+  border-radius: 8px;
+  color: var(--muted);
+  display: grid;
+}
+.icon-btn:hover,
+.icon-btn[aria-pressed='true'] {
+  background: var(--hover);
+  color: var(--ink);
+}
+.link-btn {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.link-btn:hover {
+  color: var(--ink);
+}
+.link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.link.preview {
+  max-width: 280px;
+  text-decoration: none;
+  display: block;
+}
+.link.preview:hover {
+  text-decoration: underline;
+}
+.primary {
+  justify-self: start;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, var(--ink));
+}
+.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.primary.wide {
+  justify-self: stretch;
+  padding: 10px;
+}
+.primary.danger {
+  background: var(--danger);
+  color: #fff;
+}
+.plain {
+  border: 1px solid var(--line);
+  background: none;
+  border-radius: 10px;
+  padding: 8px 14px;
+}
+.plain:hover,
+.toggle:hover {
+  background: var(--hover);
+}
+.toggle {
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.toggle:disabled {
+  opacity: 0.5;
+}
+/* Red text, also on a button (e.g. "Delete"), so it comes after the button styles. */
+.error-text,
+.danger-text {
+  color: var(--danger);
+}
+
+/* A row of buttons where one is pressed (e.g. 7 days / 30 days / 90 days). */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.segmented button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.segmented button:hover {
+  color: var(--ink);
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--bubble);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---------- Banners ---------- */
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 auto;
+  max-width: 728px;
+  width: calc(100% - 40px);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.banner.error {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+.banner.warn {
+  color: var(--frustrated);
+  background: color-mix(in srgb, var(--frustrated) 10%, transparent);
+}
+.banner button {
+  border: 1px solid currentColor;
+  background: none;
+  color: inherit;
+  border-radius: 8px;
+  padding: 4px 12px;
+}
+
+/* ---------- Cards ---------- */
+.card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: var(--shadow-sm);
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.card-head h2,
+.card-title {
+  margin: 0;
+  font-size: 16px;
+}
+.card .sub {
+  margin: 0;
+}
+
+/* ---------- Tables ---------- */
+.table-wrap {
+  overflow-x: auto;
+}
+.table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table-wrap th,
+.table-wrap td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.table-wrap th {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 13px;
+}
+.table-wrap .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.empty-note {
+  text-align: center;
+  color: var(--muted);
+  padding: 32px 0;
+}
+
+/* ---------- Forms ---------- */
+.auth-card label,
+.form label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.auth-card input,
+.form input:not([type='checkbox']),
+.inline-form input {
+  font: inherit;
+  font-size: 15px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--input);
+  color: var(--ink);
+}
+.auth-card input:focus-visible,
+.form input:focus-visible,
+.inline-form input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.form {
+  gap: 14px;
+}
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.form-row label {
+  flex: 1 1 180px;
+}
+.form .check {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 10px;
+}
+.row-actions,
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.inline-form input {
+  padding: 5px 10px;
+  font-size: 14px;
+}
+.auth-error,
+.form-ok {
+  margin: 0;
+  color: var(--danger);
+  font-size: 14px;
+}
+.form-ok {
+  color: light-dark(#006c10, #53c556);
+}
+
+/* ---------- Notice in the bottom-right corner (daily check-in) ---------- */
+.toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.15);
+  font-size: 14px;
+}
+.toast .primary {
+  padding: 6px 14px;
+}
+@media (max-width: 640px) {
+  .toast {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+  }
+}
+
+/* ---------- Crash screen (ErrorBoundary) ---------- */
+.crash {
+  max-width: 480px;
+  margin: 15vh auto 0;
+  padding: 0 20px;
+  text-align: center;
+}
+.crash h1 {
+  font-size: 22px;
+}
+.crash p {
+  color: var(--muted);
+}
+.crash-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}

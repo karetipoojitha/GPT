@@ -1,0 +1,564 @@
+/* The chat page: the "New chat" welcome screen, messages, replies and
+   everything shown under them. */
+
+/* ---------- "New chat" welcome screen ---------- */
+.empty {
+  max-width: 720px;
+  margin: 0 auto;
+  min-height: 100%;
+  padding: 24px 20px;
+  display: grid;
+  align-content: center;
+  text-align: center;
+}
+.empty-mark {
+  display: grid;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+.empty h1 {
+  font-size: clamp(26px, 4vw, 32px);
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+}
+.empty p {
+  color: var(--muted);
+  margin: 0 0 24px;
+}
+.suggestions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  text-align: left;
+}
+.suggestions button {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: var(--shadow-sm);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.suggestions button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  box-shadow: var(--shadow-md);
+}
+
+/* ---------- Messages ---------- */
+.msg.user {
+  justify-self: end;
+  max-width: 80%;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.bubble {
+  background: var(--bubble);
+  padding: 10px 16px;
+  border-radius: 18px 18px 6px 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.msg.pending .bubble {
+  opacity: 0.75;
+}
+.msg.assistant {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 14px;
+}
+.avatar {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+}
+@media (max-width: 768px) {
+  .suggestions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .msg.user {
+    max-width: 90%;
+  }
+}
+
+/* Markdown inside assistant replies */
+.markdown {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.markdown > :first-child {
+  margin-top: 3px;
+}
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  font-size: 1.1em;
+  margin: 1.2em 0 0.4em;
+}
+.markdown p {
+  margin: 0 0 0.8em;
+}
+.markdown ul,
+.markdown ol {
+  padding-left: 1.4em;
+}
+.markdown code {
+  font-family: Consolas, ui-monospace, monospace;
+  font-size: 0.88em;
+  background: var(--code);
+  padding: 2px 5px;
+  border-radius: 5px;
+}
+.markdown pre {
+  background: var(--code);
+  border: 1px solid var(--line);
+  padding: 14px 16px;
+  border-radius: 10px;
+  overflow-x: auto;
+}
+.markdown pre code {
+  background: none;
+  padding: 0;
+  overflow-wrap: normal;
+}
+/* Tables: a rounded frame, a shaded header row and light lines between rows. */
+.markdown table {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 0.4em 0 0.9em;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.markdown th,
+.markdown td {
+  padding: 7px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.markdown th {
+  background: var(--code);
+  font-weight: 600;
+}
+.markdown tr:last-child td {
+  border-bottom: 0;
+}
+.markdown a {
+  color: var(--brand);
+}
+
+/* Code blocks with a language label and a Copy button */
+.code-block {
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.code-block pre {
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+.code-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 8px 4px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--bubble);
+}
+.code-head button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.code-head button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+/* Typing indicator: three dots that pulse in turn, plus what MoodGPT is doing */
+.typing {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 12px;
+}
+.typing span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: pulse 1.2s infinite ease-in-out;
+}
+.typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes pulse {
+  0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1); }
+}
+.typing-status {
+  margin-left: 8px;
+  font-size: 13px;
+  font-style: normal;
+  color: var(--muted);
+}
+
+/* A reply that is still streaming in: a cursor after the last text written so far. */
+.msg.streaming .markdown > :last-child::after {
+  content: '▍';
+  margin-left: 1px;
+  color: var(--muted);
+  animation: blink 1s steps(2, start) infinite;
+}
+@keyframes blink {
+  to { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typing span {
+    animation: none;
+    opacity: 0.6;
+  }
+  .msg.streaming .markdown > :last-child::after {
+    animation: none;
+  }
+}
+
+/* ---------- Mood badges and sentiment ---------- */
+.mood {
+  --c: var(--neutral);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c);
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  background: color-mix(in srgb, var(--c) 10%, transparent);
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
+  cursor: default;
+}
+.mood-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.mood-sentiment {
+  font-weight: 500;
+  color: var(--muted);
+}
+.mood-happy { --c: var(--happy); }
+.mood-sad { --c: var(--sad); }
+.mood-angry { --c: var(--angry); }
+.mood-frustrated { --c: var(--frustrated); }
+.mood-confused { --c: var(--confused); }
+
+.analysis {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+.analysis-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+.sentiment {
+  --c: var(--neutral);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c);
+  white-space: nowrap;
+}
+/* Sentiment text and score bars share these colours. */
+.sentiment-positive,
+.score-fill.mood-positive { --c: light-dark(#2f855a, #68d391); }
+.sentiment-negative,
+.score-fill.mood-negative { --c: var(--angry); }
+
+/* The "See analysis" panel with score bars */
+.analysis-panel {
+  width: min(420px, 100%);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 12px;
+  background: var(--bg);
+}
+.scores h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.score-row {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr) 3em;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  padding: 2px 0;
+}
+.score-row.win {
+  font-weight: 700;
+}
+.score-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--hover);
+  overflow: hidden;
+}
+.score-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--c);
+  opacity: 0.45;
+}
+.score-row.win .score-fill {
+  opacity: 1;
+}
+.score-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.raw {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- Under each reply: buttons, tone, feedback ---------- */
+.msg-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-left: -8px;
+}
+.reply-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tone {
+  font-weight: 600;
+  cursor: help;
+}
+.check-in {
+  color: var(--brand);
+  font-weight: 600;
+  cursor: help;
+}
+/* Older replies keep their buttons out of sight until hovered; the newest reply always shows
+   them. Pressed buttons (a star, a thumb) stay visible so their state is never hidden. */
+@media (hover: hover) {
+  .msg.assistant:not(.latest) .msg-actions :is(.icon-btn, .tone) {
+    transition: opacity 0.15s;
+  }
+  .msg.assistant:not(.latest):not(:hover):not(:focus-within) .msg-actions :is(.icon-btn:not([aria-pressed='true']), .tone) {
+    opacity: 0;
+  }
+}
+.feedback-form {
+  order: 10; /* always on its own line under the reply's buttons */
+  flex-basis: 100%;
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 0 8px;
+}
+.feedback-form input {
+  flex: 1;
+  font: inherit;
+  font-size: 14px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--input);
+  color: var(--ink);
+}
+.feedback-form button {
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.feedback-form button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Helpline card under a reply to a crisis message */
+.support-card {
+  margin: 10px 0 4px;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--sad) 45%, transparent);
+  border-left: 4px solid var(--sad);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--sad) 8%, var(--bg));
+  font-size: 14px;
+  line-height: 1.5;
+}
+.support-card p,
+.support-card ul {
+  margin: 0 0 6px;
+}
+.support-card .support-title {
+  font-weight: 600;
+}
+.support-card ul {
+  padding-left: 20px;
+}
+.support-card a {
+  color: var(--sad);
+  font-weight: 600;
+}
+
+/* Links and files read for a message */
+.sources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+}
+.source a,
+.source-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 320px;
+}
+.source a {
+  color: var(--ink);
+}
+.source-note {
+  color: var(--frustrated);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.source.failed .source-note {
+  color: var(--danger);
+}
+
+/* ---------- Your own message: edit-and-resend and the star ---------- */
+.user-meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.user-meta .icon-btn {
+  padding: 4px;
+}
+/* The pencil and star appear when hovering the message (always on touch screens);
+   a marked star always shows. */
+@media (hover: hover) {
+  .msg.user .user-meta .icon-btn {
+    opacity: 0;
+  }
+  .msg.user:hover .user-meta .icon-btn,
+  .msg.user .user-meta .icon-btn:focus-visible,
+  .msg.user .user-meta .icon-btn.star.on {
+    opacity: 1;
+  }
+}
+.msg.user.editing {
+  justify-self: stretch;
+  max-width: none;
+}
+.edit-box {
+  background: var(--bubble);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 10px 14px;
+  display: grid;
+  gap: 8px;
+}
+.edit-box textarea {
+  border: 0;
+  outline: 0;
+  background: none;
+  resize: none;
+  line-height: 1.5;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* A marked star is gold. */
+.icon-btn.star.on {
+  color: var(--happy);
+  background: none;
+}
+/* The message opened from the Important page glows briefly so it's easy to spot. */
+.msg.flash {
+  animation: flash 2.2s ease-out;
+  border-radius: 14px;
+}
+@keyframes flash {
+  0%,
+  40% {
+    box-shadow: 0 0 0 3px var(--happy);
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg.flash {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--happy);
+  }
+}
