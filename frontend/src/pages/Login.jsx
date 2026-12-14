@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api/client'
-import { BrandMark } from './Icons'
+import { BrandMark } from '../components/Icons'
 
 // The login screen. On the very first start (no accounts yet) it creates the admin account.
 export default function Login({ setup, onLoggedIn }) {

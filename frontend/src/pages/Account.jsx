@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
-import { MenuIcon } from './Icons'
+import PageLayout from '../components/PageLayout'
 
 // Daily mood check-in: on/off and the time (your local time).
 function DailyCheckin() {
@@ -118,58 +118,48 @@ export default function Account({ user, onLogout, onOpenSidebar }) {
   }
 
   return (
-    <main className="chat dashboard">
-      <header className="chat-header">
-        <button className="icon-btn mobile-only" onClick={onOpenSidebar} aria-label="Open chats">
-          <MenuIcon />
-        </button>
-        <h1 className="chat-title">Account</h1>
-      </header>
-      <div className="thread">
-        <div className="dash-inner narrow">
-          <section className="card">
-            <h2 className="card-title">{user.username}</h2>
-            <p className="sub">
-              {user.is_admin ? 'Admin: can manage users and see LLM monitoring.' : 'Regular user.'}{' '}
-              Member since {new Date(user.created_at).toLocaleDateString()}.
-            </p>
-            <div>
-              <button className="toggle" onClick={onLogout}>Log out</button>
-            </div>
-          </section>
-
-          <DailyCheckin />
-
-          <form className="card form" onSubmit={submit}>
-            <h2 className="card-title">Change password</h2>
-            <label>
-              Current password
-              <input type="password" value={current} onChange={(e) => setCurrent(e.target.value)}
-                autoComplete="current-password" required maxLength={128} />
-            </label>
-            <label>
-              <span>New password <span className="hint">(at least 8 characters)</span></span>
-              <input type="password" value={next} onChange={(e) => setNext(e.target.value)}
-                autoComplete="new-password" required minLength={8} maxLength={128} />
-            </label>
-            <label>
-              Repeat new password
-              <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
-                autoComplete="new-password" required maxLength={128} />
-            </label>
-            {message && (
-              <p className={message.ok ? 'form-ok' : 'auth-error'} role={message.ok ? 'status' : 'alert'}>
-                {message.text}
-              </p>
-            )}
-            <div>
-              <button className="primary" type="submit" disabled={busy}>
-                {busy ? 'Saving…' : 'Change password'}
-              </button>
-            </div>
-          </form>
+    <PageLayout title="Account" onOpenSidebar={onOpenSidebar} className="narrow">
+      <section className="card">
+        <h2 className="card-title">{user.username}</h2>
+        <p className="sub">
+          {user.is_admin ? 'Admin: can manage users and see LLM monitoring.' : 'Regular user.'}{' '}
+          Member since {new Date(user.created_at).toLocaleDateString()}.
+        </p>
+        <div>
+          <button className="toggle" onClick={onLogout}>Log out</button>
         </div>
-      </div>
-    </main>
+      </section>
+
+      <DailyCheckin />
+
+      <form className="card form" onSubmit={submit}>
+        <h2 className="card-title">Change password</h2>
+        <label>
+          Current password
+          <input type="password" value={current} onChange={(e) => setCurrent(e.target.value)}
+            autoComplete="current-password" required maxLength={128} />
+        </label>
+        <label>
+          <span>New password <span className="hint">(at least 8 characters)</span></span>
+          <input type="password" value={next} onChange={(e) => setNext(e.target.value)}
+            autoComplete="new-password" required minLength={8} maxLength={128} />
+        </label>
+        <label>
+          Repeat new password
+          <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
+            autoComplete="new-password" required maxLength={128} />
+        </label>
+        {message && (
+          <p className={message.ok ? 'form-ok' : 'auth-error'} role={message.ok ? 'status' : 'alert'}>
+            {message.text}
+          </p>
+        )}
+        <div>
+          <button className="primary" type="submit" disabled={busy}>
+            {busy ? 'Saving…' : 'Change password'}
+          </button>
+        </div>
+      </form>
+    </PageLayout>
   )
 }

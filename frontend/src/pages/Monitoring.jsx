@@ -11,9 +11,9 @@ import {
   YAxis,
 } from 'recharts'
 import { api } from '../api/client'
+import PageLayout from '../components/PageLayout'
 import { moodOf } from '../mood'
-import { MenuIcon } from './Icons'
-import { Card, longDate, percent, PeriodPicker, shortDate, StatTile, SwatchLegend, useChartColors } from './viz'
+import { Card, longDate, percent, PeriodPicker, shortDate, StatTile, SwatchLegend, useChartColors } from '../components/viz'
 
 // ---------- Formatting ----------
 const seconds = (ms) => (ms == null ? '–' : `${(ms / 1000).toFixed(1)} s`)
@@ -374,57 +374,46 @@ export default function Monitoring({ onOpenChat, onOpenSidebar }) {
   const q = data?.quality
 
   return (
-    <main className="chat dashboard">
-      <header className="chat-header">
-        <button className="icon-btn mobile-only" onClick={onOpenSidebar} aria-label="Open chats">
-          <MenuIcon />
-        </button>
-        <h1 className="chat-title">LLM monitoring</h1>
-      </header>
+    <PageLayout title="LLM monitoring" onOpenSidebar={onOpenSidebar}>
+      <div className="filters">
+        <PeriodPicker days={days} onChange={setDays} />
+        <button className="toggle" onClick={reload} disabled={loading}>Refresh</button>
+        {loading && data && <span className="sub">Updating…</span>}
+      </div>
 
-      <div className="thread">
-        <div className="dash-inner">
-          <div className="filters">
-            <PeriodPicker days={days} onChange={setDays} />
-            <button className="toggle" onClick={reload} disabled={loading}>Refresh</button>
-            {loading && data && <span className="sub">Updating…</span>}
+      {error && <p className="banner error" role="alert">{error}</p>}
+      {loading && !data && <p className="sub center">Loading monitoring data…</p>}
+
+      {data && (
+        <>
+          <div className="stats">
+            <StatTile label="AI calls" value={c.total.toLocaleString()}
+              note={c.total ? `${percent(c.error_rate)} failed (${c.errors})` : 'No calls yet'} />
+            <StatTile label="Average response time" value={seconds(c.avg_latency_ms)}
+              note={c.p95_latency_ms != null ? `95% under ${seconds(c.p95_latency_ms)}` : ''} />
+            <StatTile label="Tokens used" value={compact(c.total_tokens)}
+              note={[
+                c.avg_tokens_per_reply != null ? `${compact(c.avg_tokens_per_reply)} per reply` : '',
+                c.vision_calls ? `+ ${compact(c.vision_tokens)} reading ${c.vision_calls} ${c.vision_calls === 1 ? 'picture' : 'pictures'}` : '',
+                c.speech_calls ? `${c.speech_calls} voice ${c.speech_calls === 1 ? 'message' : 'messages'}` : '',
+              ].filter(Boolean).join(' · ')} />
+            <StatTile label="Users satisfied" value={percent(f.satisfaction)}
+              note={f.up + f.down ? `👍 ${f.up} · 👎 ${f.down}` : 'No feedback yet'} />
+            <StatTile label="Quality score" value={q.avg_auto_score == null ? '–' : `${Math.round(q.avg_auto_score)}%`}
+              note="of automatic checks passed" />
+            <StatTile label="Mood check-ins" value={data.support.check_ins.toLocaleString()}
+              note={`${data.support.crisis} helpline ${data.support.crisis === 1 ? 'card' : 'cards'} shown`} />
           </div>
 
-          {error && <p className="banner error" role="alert">{error}</p>}
-          {loading && !data && <p className="sub center">Loading monitoring data…</p>}
-
-          {data && (
-            <>
-              <div className="stats">
-                <StatTile label="AI calls" value={c.total.toLocaleString()}
-                  note={c.total ? `${percent(c.error_rate)} failed (${c.errors})` : 'No calls yet'} />
-                <StatTile label="Average response time" value={seconds(c.avg_latency_ms)}
-                  note={c.p95_latency_ms != null ? `95% under ${seconds(c.p95_latency_ms)}` : ''} />
-                <StatTile label="Tokens used" value={compact(c.total_tokens)}
-                  note={[
-                    c.avg_tokens_per_reply != null ? `${compact(c.avg_tokens_per_reply)} per reply` : '',
-                    c.vision_calls ? `+ ${compact(c.vision_tokens)} reading ${c.vision_calls} ${c.vision_calls === 1 ? 'picture' : 'pictures'}` : '',
-                    c.speech_calls ? `${c.speech_calls} voice ${c.speech_calls === 1 ? 'message' : 'messages'}` : '',
-                  ].filter(Boolean).join(' · ')} />
-                <StatTile label="Users satisfied" value={percent(f.satisfaction)}
-                  note={f.up + f.down ? `👍 ${f.up} · 👎 ${f.down}` : 'No feedback yet'} />
-                <StatTile label="Quality score" value={q.avg_auto_score == null ? '–' : `${Math.round(q.avg_auto_score)}%`}
-                  note="of automatic checks passed" />
-                <StatTile label="Mood check-ins" value={data.support.check_ins.toLocaleString()}
-                  note={`${data.support.crisis} helpline ${data.support.crisis === 1 ? 'card' : 'cards'} shown`} />
-              </div>
-
-              <ResponseTimeChart data={data} colors={colors} />
-              <CallsChart data={data} colors={colors} />
-              <QualityCard quality={q} onEvaluated={reload} />
-              <EmotionTable rows={data.by_emotion} />
-              <ErrorsCard errors={data.errors_by_type} />
-              <CommentsCard comments={f.recent_comments} onOpenChat={onOpenChat} />
-              <RecentTable rows={data.recent} onOpenChat={onOpenChat} />
-            </>
-          )}
-        </div>
-      </div>
-    </main>
+          <ResponseTimeChart data={data} colors={colors} />
+          <CallsChart data={data} colors={colors} />
+          <QualityCard quality={q} onEvaluated={reload} />
+          <EmotionTable rows={data.by_emotion} />
+          <ErrorsCard errors={data.errors_by_type} />
+          <CommentsCard comments={f.recent_comments} onOpenChat={onOpenChat} />
+          <RecentTable rows={data.recent} onOpenChat={onOpenChat} />
+        </>
+      )}
+    </PageLayout>
   )
 }

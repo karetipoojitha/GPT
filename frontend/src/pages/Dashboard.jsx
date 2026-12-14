@@ -10,10 +10,10 @@ import {
   YAxis,
 } from 'recharts'
 import { api } from '../api/client'
+import PageLayout from '../components/PageLayout'
 import { EMOTION_ORDER, moodOf, SENTIMENT_ORDER } from '../mood'
-import { MenuIcon } from './Icons'
-import { Patterns, WeekReflection } from './Insights'
-import { Card, longDate, percent, PeriodPicker, shortDate, StatTile, SwatchLegend, useChartColors } from './viz'
+import { Patterns, WeekReflection } from '../components/Insights'
+import { Card, longDate, percent, PeriodPicker, shortDate, StatTile, SwatchLegend, useChartColors } from '../components/viz'
 
 // ---------- Formatting ----------
 // Mood score -1..+1 is shown as -100..+100.
@@ -234,61 +234,50 @@ export default function Dashboard({ sessions, onOpenChat, onOpenSidebar }) {
   const top = data?.top_emotion
 
   return (
-    <main className="chat dashboard">
-      <header className="chat-header">
-        <button className="icon-btn mobile-only" onClick={onOpenSidebar} aria-label="Open chats">
-          <MenuIcon />
-        </button>
-        <h1 className="chat-title">Mood dashboard</h1>
-      </header>
+    <PageLayout title="Mood dashboard" onOpenSidebar={onOpenSidebar}>
+      <WeekReflection />
 
-      <div className="thread">
-        <div className="dash-inner">
-          <WeekReflection />
+      <div className="filters">
+        <PeriodPicker days={days} onChange={setDays} />
+        <select aria-label="Chat" value={sessionId} onChange={(e) => setSessionId(e.target.value)}>
+          <option value="">All chats</option>
+          {sessions.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+        </select>
+        {loading && data && <span className="sub">Updating…</span>}
+      </div>
 
-          <div className="filters">
-            <PeriodPicker days={days} onChange={setDays} />
-            <select aria-label="Chat" value={sessionId} onChange={(e) => setSessionId(e.target.value)}>
-              <option value="">All chats</option>
-              {sessions.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-            </select>
-            {loading && data && <span className="sub">Updating…</span>}
+      {error && <p className="banner error" role="alert">{error}</p>}
+      {loading && !data && <p className="sub center">Loading your mood data…</p>}
+
+      {data && (
+        <>
+          <div className="stats">
+            <StatTile label="Messages analysed" value={data.total_messages.toLocaleString()}
+              note={`in ${data.total_sessions} chat${data.total_sessions === 1 ? '' : 's'}`} />
+            <StatTile label="Mood score (−100 to +100)" value={empty ? '–' : signed(score100(data.mood_score))}
+              note={scoreWord(data.mood_score)}>
+              <ScoreDelta data={data} />
+            </StatTile>
+            <StatTile label="Positive messages" value={percent(data.positive_share)}
+              note={empty ? '' : `${percent(data.negative_share)} negative`} />
+            <StatTile label="Most common emotion" value={top ? `${moodOf(top).emoji} ${top}` : '–'}
+              note={top ? `${data.emotion_counts[top]} of ${data.total_messages} messages` : ''} />
           </div>
 
-          {error && <p className="banner error" role="alert">{error}</p>}
-          {loading && !data && <p className="sub center">Loading your mood data…</p>}
-
-          {data && (
+          {empty ? (
+            <p className="empty-note">
+              No mood data for this period yet. Chat with MoodGPT and your moods will show up here.
+            </p>
+          ) : (
             <>
-              <div className="stats">
-                <StatTile label="Messages analysed" value={data.total_messages.toLocaleString()}
-                  note={`in ${data.total_sessions} chat${data.total_sessions === 1 ? '' : 's'}`} />
-                <StatTile label="Mood score (−100 to +100)" value={empty ? '–' : signed(score100(data.mood_score))}
-                  note={scoreWord(data.mood_score)}>
-                  <ScoreDelta data={data} />
-                </StatTile>
-                <StatTile label="Positive messages" value={percent(data.positive_share)}
-                  note={empty ? '' : `${percent(data.negative_share)} negative`} />
-                <StatTile label="Most common emotion" value={top ? `${moodOf(top).emoji} ${top}` : '–'}
-                  note={top ? `${data.emotion_counts[top]} of ${data.total_messages} messages` : ''} />
-              </div>
-
-              {empty ? (
-                <p className="empty-note">
-                  No mood data for this period yet. Chat with MoodGPT and your moods will show up here.
-                </p>
-              ) : (
-                <>
-                  <SentimentByDay data={data} colors={colors} />
-                  <Patterns data={data} colors={colors} />
-                  <EmotionBreakdown data={data} colors={colors} />
-                  <ChatsTable data={data} onOpenChat={onOpenChat} />
-                </>
-              )}
+              <SentimentByDay data={data} colors={colors} />
+              <Patterns data={data} colors={colors} />
+              <EmotionBreakdown data={data} colors={colors} />
+              <ChatsTable data={data} onOpenChat={onOpenChat} />
             </>
           )}
-        </div>
-      </div>
-    </main>
+        </>
+      )}
+    </PageLayout>
   )
 }

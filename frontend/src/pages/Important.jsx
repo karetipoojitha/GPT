@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { api } from '../api/client'
+import PageLayout from '../components/PageLayout'
 import { moodOf } from '../mood'
-import { MenuIcon, StarIcon } from './Icons'
+import { StarIcon } from '../components/Icons'
 
 // A full timestamp from the backend -> "Thu, 10 Dec, 14:05" in the user's own time zone.
 const when = (iso) =>
@@ -134,16 +135,8 @@ export default function Important({ onOpenMessage, onOpenSidebar }) {
   }
 
   return (
-    <main className="chat dashboard">
-      <header className="chat-header">
-        <button className="icon-btn mobile-only" onClick={onOpenSidebar} aria-label="Open chats">
-          <MenuIcon />
-        </button>
-        <h1 className="chat-title">Important</h1>
-      </header>
-      <div className="thread">
-        <div className="dash-inner important-page">{body}</div>
-      </div>
-    </main>
+    <PageLayout title="Important" onOpenSidebar={onOpenSidebar} className="important-page">
+      {body}
+    </PageLayout>
   )
 }

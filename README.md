@@ -227,7 +227,7 @@ a message's path is in `docs/workflow.html` (open it in a browser).
 
 ```
 ┌──────────────────────────── React (Vite) frontend ────────────────────────────┐
-│  components/  hooks/  api/client.js  ── fetch('/api/...') ──┐                  │
+│  pages/  components/  hooks/  api/client.js  ── fetch('/api/...') ──┐          │
 └─────────────────────────────────────────────────────────────┼──────────────────┘
                                                               │ HTTP/JSON
 ┌──────────────────────────── FastAPI backend ────────────────▼──────────────────┐
@@ -285,9 +285,11 @@ GPT/
 └── frontend/
     ├── src/
     │   ├── api/client.js        # every backend call
-    │   ├── components/          # AuthGate, Login, Account, Users, Sidebar, Message, MoodBadge,
-    │   │                        # Composer, EmptyState, Dashboard, Monitoring, viz, ErrorBoundary, Icons
-    │   ├── hooks/               # useSessions, useChat, useLiveMood
+    │   ├── pages/               # full pages: Login, Dashboard, Monitoring, Important, Account, Users
+    │   ├── components/          # building blocks: Sidebar, Message, Composer, MoodBadge, EmptyState,
+    │   │                        # PageLayout, Insights, viz (charts), AuthGate, ErrorBoundary, Icons
+    │   ├── hooks/               # useSessions, useChat, useLiveMood, useDailyCheckin, useVoiceRecorder
+    │   ├── styles/              # CSS, one file per area, loaded in order from styles/index.css
     │   ├── mood.js              # emoji and tone per emotion
     │   ├── App.jsx              # page switching (#<chat id>, #dashboard, #monitoring, #users, #account)
     │   └── main.jsx

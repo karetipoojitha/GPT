@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, LOGGED_OUT_EVENT } from '../api/client'
-import Login from './Login'
+import Login from '../pages/Login'
 import { BrandMark } from './Icons'
 
 // Decides what to show: first-time setup, the login screen, or the app.

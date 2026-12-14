@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
-import { MenuIcon } from './Icons'
+import PageLayout from '../components/PageLayout'
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Never')
 
@@ -92,60 +92,50 @@ export default function Users({ user, onOpenSidebar }) {
   }
 
   return (
-    <main className="chat dashboard">
-      <header className="chat-header">
-        <button className="icon-btn mobile-only" onClick={onOpenSidebar} aria-label="Open chats">
-          <MenuIcon />
-        </button>
-        <h1 className="chat-title">Users</h1>
-      </header>
-      <div className="thread">
-        <div className="dash-inner">
-          <form className="card form" onSubmit={create}>
-            <h2 className="card-title">Add a user</h2>
-            <div className="form-row">
-              <label>
-                Username
-                <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })}
-                  required maxLength={32} autoComplete="off" />
-              </label>
-              <label>
-                <span>Password <span className="hint">(8+ characters)</span></span>
-                <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  required minLength={8} maxLength={128} autoComplete="new-password" />
-              </label>
-              <label className="check">
-                <input type="checkbox" checked={form.isAdmin} onChange={(e) => setForm({ ...form, isAdmin: e.target.checked })} />
-                Admin
-              </label>
-              <button className="primary" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add user'}</button>
-            </div>
-            {message && (
-              <p className={message.ok ? 'form-ok' : 'auth-error'} role={message.ok ? 'status' : 'alert'}>{message.text}</p>
-            )}
-          </form>
-
-          <section className="card">
-            <h2 className="card-title">Accounts</h2>
-            {loadError && <p className="banner error" role="alert">{loadError}</p>}
-            {!users && !loadError && <p className="sub">Loading…</p>}
-            {users && (
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr><th>Username</th><th>Role</th><th className="num">Chats</th><th>Last login</th><th>Actions</th></tr>
-                  </thead>
-                  <tbody>
-                    {users.map((u) => (
-                      <UserRow key={u.id} account={u} isMe={u.id === user.id} onChanged={load} />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+    <PageLayout title="Users" onOpenSidebar={onOpenSidebar}>
+      <form className="card form" onSubmit={create}>
+        <h2 className="card-title">Add a user</h2>
+        <div className="form-row">
+          <label>
+            Username
+            <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })}
+              required maxLength={32} autoComplete="off" />
+          </label>
+          <label>
+            <span>Password <span className="hint">(8+ characters)</span></span>
+            <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
+              required minLength={8} maxLength={128} autoComplete="new-password" />
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={form.isAdmin} onChange={(e) => setForm({ ...form, isAdmin: e.target.checked })} />
+            Admin
+          </label>
+          <button className="primary" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add user'}</button>
         </div>
-      </div>
-    </main>
+        {message && (
+          <p className={message.ok ? 'form-ok' : 'auth-error'} role={message.ok ? 'status' : 'alert'}>{message.text}</p>
+        )}
+      </form>
+
+      <section className="card">
+        <h2 className="card-title">Accounts</h2>
+        {loadError && <p className="banner error" role="alert">{loadError}</p>}
+        {!users && !loadError && <p className="sub">Loading…</p>}
+        {users && (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Username</th><th>Role</th><th className="num">Chats</th><th>Last login</th><th>Actions</th></tr>
+              </thead>
+              <tbody>
+                {users.map((u) => (
+                  <UserRow key={u.id} account={u} isMe={u.id === user.id} onChanged={load} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </PageLayout>
   )
 }
